@@ -511,6 +511,24 @@ Testing on real historical data tells us whether our scarcity score actually bea
 2. **Q: Why is `docs/HARDWARE_PLAN.md` marked `NOT YET BUILT` even though the API accepts sensor readings?**
    **A:** Because our current readings come from a Python simulator rather than physical load-cell wiring; keeping hardware clearly marked as future work prevents mistaking a software prototype for a physical field device.
 
+---
+
+### Step 24: Draft Research Paper (`paper/paper.md`)
+
+**What we did:**
+- Fact-checked figures and tables in `Food_Wastage_Project_Proposal.pdf` against source tables, catching and documenting that switching to plastic crates reduces losses by `29.7%` for Banana, `41.8%` for Papaya, `45.1%` for Mukunuwenna, `53.9%` for Long Bean, and `54.1%` for Tomato—rather than `60–75%` for every crop.
+- Drafted `paper/paper.md` covering `Abstract`, `Introduction`, `Related Work`, `Methodology`, `Implementation`, `Evaluation`, `Limitations`, `Conclusion and Future Work`, and `References` using only verified repository metrics (`43` passing tests, `129,232` price rows, `9,928`-point backtest where Naive `ratio >= 1.50x` outperformed the prototype scarcity score).
+- Tagged unverified external literature links `UNVERIFIED` without inventing any URLs, and claimed zero physical hardware or field-pilot waste-reduction results.
+
+**Why:**
+- Academic integrity requires reporting what tests and historical backtests actually showed—including weaknesses and checked table discrepancies—so readers and examiners can verify every number independently.
+
+**2 Beginner Q&As:**
+1. **Q: Why did we verify `(26.54 - 18.65) / 26.54 = 29.7%` for Banana instead of repeating the proposal's `60–75%` sentence?**
+   **A:** Even well-written proposals can over-generalize in summary bullets; checking raw table numbers prevented copying an inaccurate `60–75%` claim into our paper.
+2. **Q: Why do references in `paper/paper.md` say `UNVERIFIED`?**
+   **A:** Because AI assistants must never invent or blindly trust secondary citations—marking them `UNVERIFIED` reminds you to open and confirm each original journal article or official report yourself before submission.
+
 
 
 
