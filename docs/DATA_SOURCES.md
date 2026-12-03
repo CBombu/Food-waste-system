@@ -26,6 +26,14 @@ This file records the exact source, metadata, and verification status of every r
 - **Price Types (2):** `Retail`, `Wholesale`
 - **Items (15):** `Beans`, `Big Onion (Imp)`, `Big Onion (Local)`, `Brinjal`, `Cabbage`, `Carrot`, `Green Chilli`, `Lime`, `Potato (Imp)`, `Potato (Local)`, `Pumpkin`, `Red Onion (Imp)`, `Red Onion (Local)`, `Snake gourd`, `Tomato`
 
+### Processed CSV Verification (`data/processed/vegetables_srilanka.csv`)
+Checked with `backend/check_prices.py` on `2026-12-03`:
+- **Shape:** `129,232` rows x `5` columns (`2,304` unique dates, matching raw `.rda`)
+- **Duplicates:** `0` exact duplicate rows; `0` duplicate `(Date, Item, Type, Market)` keys
+- **Missing `Price` values:** `18,834` rows (`110,398` non-null prices)
+- **Zero/non-positive prices (`<= 0`):** `25` rows (`0.00` in `Big Onion (Local)`, `Red Onion (Imp)`, `Red Onion (Local)` — must be filtered/handled as invalid before modelling)
+- **Observed non-null price range:** `0.00` to `2,500.00` LKR/kg (median `160.00` LKR/kg)
+
 ### Manual Verification Spot-Check (Against CBSL Daily Price Reports)
 10 random non-null rows sampled across 10 different years (`random_state=42`) for manual cross-checking against original CBSL reports:
 

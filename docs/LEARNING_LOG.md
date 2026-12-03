@@ -110,6 +110,26 @@ Before using real-world numbers in a research or software project, we must keep 
 2. **Q: Why didn't we save the new CSV file inside `data/raw/`?**
    **A:** Because `data/raw/` is strictly for original, untouched files from outside sources. Any file our own code creates or converts goes into `data/processed/` so we always know which files are original and which ones we generated.
 
+---
+
+## Day 1 — Step 6: Check the Converted CSV Data
+
+### What we did
+- Created `backend/check_prices.py` to inspect `data/processed/vegetables_srilanka.csv` with `pandas`.
+- Verified the CSV has the exact same `129,232` rows and `5` columns (`Date`, `Item`, `Type`, `Market`, `Price`) across `2,304` unique dates (`2016-08-01` to `2026-06-12`).
+- Checked for duplicates (`0` duplicate rows and `0` duplicate keys) and missing or strange prices (`18,834` missing `Price` entries and `25` zero prices `0.00`, leaving `110,398` non-null prices ranging from `0.00` to `2,500.00` LKR/kg).
+
+### Why we did it
+Just like tasting soup before serving it, you should always check a dataset right after converting it. Finding out early that there are no duplicate dates—but that there *are* missing days and `25` zero (`0.00`) prices—prevents bugs later when we build the Component B price-trend and scarcity model.
+
+### Questions someone might ask me (with simple answers)
+1. **Q: Why does the dataset have `18,834` missing prices and `25` zero prices?**
+   **A:** Markets aren't open every single day, some local/imported crops aren't traded every day (like `Big Onion (Local)` during off-seasons), and `0.00` entries are likely reporting placeholders rather than free vegetables. Checking this now tells us we must handle missing/zero values carefully in Component B instead of letting them distort averages.
+
+2. **Q: Why did we check for duplicate `(Date, Item, Type, Market)` keys?**
+   **A:** If the same vegetable on the same day at the same market appeared twice, it could accidentally get counted twice in averages or confuse time-series forecasting. Confirming `0` duplicate keys means each row represents a unique daily price record.
+
+
 
 
 
