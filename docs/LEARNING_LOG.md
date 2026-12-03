@@ -282,6 +282,28 @@ Seeing numbers on a screen isn't enough if a busy shop owner misses them. Automa
 2. **Q: Why does `soft_fruit` (like Banana) have a stricter spoilage-risk threshold (`35%`) than harder vegetables (`25%`)?**
    **A:** As noted in the NIPHM post-harvest research in our proposal, soft fruits like bananas spoil much faster and still suffer high losses even in improved supply chains, so slow movement needs to be flagged earlier.
 
+---
+
+## Step 12 (Component A): `pytest` Scenario Suite & `docs/TEST_REPORT.md`
+
+### What we did
+- Installed `pytest` (`9.2.0`) in `.venv`, updated `requirements.txt`, and added `pytest.ini`.
+- Created `tests/test_scenarios_e2e.py` testing all 5 `SIMULATED` scenarios end-to-end (`normal_sales` safe & reorder, `restock`, `slow_sales`, `missing_readings`, `bad_values`).
+- Ran `pytest -v` and recorded **all actual test runs (including failures)** in `docs/TEST_REPORT.md`:
+  - Testing caught two real bugs: (1) a hardcoded `08:00 UTC` seed timestamp in `backend/seed_db.py` colliding with `simulator/sensor_sim.py`, and (2) long multi-hour offline gaps diluting active depletion rates in `backend/depletion.py`.
+  - Fixed `seed_db.py` (`now - 1 day`) and `depletion.py` (`max_gap_hours = 2.0`), added `test_ignores_long_overnight_gap`, and verified **`22 passed, 1 warning in 11.72s`**.
+
+### Why we did it
+Writing end-to-end scenario tests checks how the database, FastAPI, simulator, depletion math, and alerts behave together. Recording real failures before fixing them proves our tests actually catch real bugs rather than just rubber-stamping our code.
+
+### Questions someone might ask me (with simple answers)
+1. **Q: What real bug did `pytest` uncover in `backend/depletion.py`?**
+   **A:** When there was a 22-hour gap between yesterday's seeded reading and today's 2-hour stream, averaging across the 22 idle hours pulled the sales rate down from `420 g/hr` to `54 g/hr`, causing false spoilage alerts. Ignoring gaps longer than `max_gap_hours = 2.0` fixed it.
+
+2. **Q: Why did `docs/TEST_REPORT.md` record the failed test runs instead of showing only the final pass?**
+   **A:** Honest engineering reports show what broke, why it broke, and how it was fixed—plus Step 12 of `PROMPT_GUIDE.md` explicitly requires recording actual results including failures.
+
+
 
 
 

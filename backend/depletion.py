@@ -29,13 +29,15 @@ def compute_depletion_metrics(
     readings: list[tuple[str, float]],
     unit_weight_g: float,
     min_depleting_intervals: int = 2,
+    max_gap_hours: float | None = 2.0,
 ) -> DepletionMetrics:
-    """Calculate stock count, depletion rate (ignoring restocks), and projected stock-out.
+    """Calculate stock count, depletion rate (ignoring restocks & long offline gaps), and stock-out.
 
     Args:
         readings: Sequence of (iso_timestamp, weight_g) tuples in any order.
         unit_weight_g: Weight of one product unit in grams (> 0).
         min_depleting_intervals: Minimum valid depleting intervals required to project.
+        max_gap_hours: Ignore intervals longer than this (e.g. overnight/offline gaps).
     """
     if unit_weight_g <= 0:
         raise ValueError("unit_weight_g must be greater than 0")
@@ -67,6 +69,9 @@ def compute_depletion_metrics(
     for (t_prev, w_prev), (t_curr, w_curr) in zip(ordered, ordered[1:]):
         dt_hours = (t_curr - t_prev).total_seconds() / 3600.0
         if dt_hours <= 0:
+            continue
+        if max_gap_hours is not None and dt_hours > max_gap_hours:
+            # Skip multi-hour offline/overnight gaps so inactive hours do not dilute active sales rate.
             continue
         if w_curr > w_prev:
             # Upward weight jump indicates a restock; ignore so it does not skew depletion.

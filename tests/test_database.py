@@ -53,7 +53,8 @@ class TestDatabaseSchemaAndSeed(unittest.TestCase):
             db.rollback()
 
             # Duplicate (sensor_id, timestamp) must fail UniqueConstraint
-            db.add(Reading(sensor_id="ESP32-SIM-01", timestamp="2026-12-03T08:00:00+00:00", weight_g=9500.0, is_simulated=1))
+            existing_ts = db.query(Reading.timestamp).filter(Reading.sensor_id == "ESP32-SIM-01").first()[0]
+            db.add(Reading(sensor_id="ESP32-SIM-01", timestamp=existing_ts, weight_g=9500.0, is_simulated=1))
             with self.assertRaises(IntegrityError):
                 db.commit()
             db.rollback()

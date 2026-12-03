@@ -75,6 +75,19 @@ class TestDepletionEngine(unittest.TestCase):
         self.assertEqual(flat.status, "insufficient data")
         self.assertIsNone(flat.projected_stockout_at)
 
+    def test_ignores_long_overnight_gap(self) -> None:
+        # 20-hour offline/overnight gap should not dilute the live 200 g/hr rate
+        readings = [
+            ("2026-12-02T12:00:00+00:00", 5000.0),
+            ("2026-12-03T08:00:00+00:00", 4800.0),  # 20h gap -> ignored
+            ("2026-12-03T09:00:00+00:00", 4600.0),  # 1h -> 200 g/hr
+            ("2026-12-03T10:00:00+00:00", 4400.0),  # 1h -> 200 g/hr
+        ]
+        m = compute_depletion_metrics(readings, unit_weight_g=100.0)
+        self.assertEqual(m.status, "ok")
+        self.assertEqual(m.depletion_rate_g_per_hr, 200.0)
+        self.assertEqual(m.depleting_intervals_used, 2)
+
 
 class TestDepletionAPI(unittest.TestCase):
     """Verify /analytics/stock and /sensors/{sensor_id}/status endpoints."""

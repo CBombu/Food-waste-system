@@ -1,5 +1,7 @@
 """Create SQLite tables via SQLAlchemy and seed initial SIMULATED store/product data."""
 
+from datetime import datetime, timedelta, timezone
+
 from sqlalchemy.orm import Session
 
 from backend.database import Base, DEFAULT_DB_PATH, SessionLocal, engine
@@ -12,8 +14,8 @@ def init_db() -> None:
     Base.metadata.create_all(bind=engine)
 
 
-def seed_simulated_data(db: Session) -> dict[str, int]:
-    """Insert initial SIMULATED hierarchy, products, sensors, and readings idempotently."""
+def seed_simulated_data(db: Session, include_readings: bool = True) -> dict[str, int]:
+    """Insert initial SIMULATED hierarchy, products, sensors, and optional readings."""
     existing_store = db.query(Store).filter(Store.name == "Colombo Pilot Mart [SIMULATED]").first()
     if existing_store is None:
         store = Store(name="Colombo Pilot Mart [SIMULATED]", location="Colombo")
@@ -76,13 +78,15 @@ def seed_simulated_data(db: Session) -> dict[str, int]:
         db.add_all(sensors)
         db.flush()
 
-        initial_readings = [
-            Reading(sensor_id="ESP32-SIM-01", timestamp="2026-12-03T08:00:00+00:00", weight_g=10000.0, is_simulated=1),
-            Reading(sensor_id="ESP32-SIM-02", timestamp="2026-12-03T08:00:00+00:00", weight_g=6000.0, is_simulated=1),
-            Reading(sensor_id="ESP32-SIM-03", timestamp="2026-12-03T08:00:00+00:00", weight_g=8000.0, is_simulated=1),
-            Reading(sensor_id="ESP32-SIM-04", timestamp="2026-12-03T08:00:00+00:00", weight_g=9000.0, is_simulated=1),
-        ]
-        db.add_all(initial_readings)
+        if include_readings:
+            seed_ts = (datetime.now(timezone.utc) - timedelta(days=1)).replace(second=0, microsecond=0).isoformat()
+            initial_readings = [
+                Reading(sensor_id="ESP32-SIM-01", timestamp=seed_ts, weight_g=10000.0, is_simulated=1),
+                Reading(sensor_id="ESP32-SIM-02", timestamp=seed_ts, weight_g=6000.0, is_simulated=1),
+                Reading(sensor_id="ESP32-SIM-03", timestamp=seed_ts, weight_g=8000.0, is_simulated=1),
+                Reading(sensor_id="ESP32-SIM-04", timestamp=seed_ts, weight_g=9000.0, is_simulated=1),
+            ]
+            db.add_all(initial_readings)
         db.commit()
 
     return {
