@@ -129,6 +129,26 @@ Just like tasting soup before serving it, you should always check a dataset righ
 2. **Q: Why did we check for duplicate `(Date, Item, Type, Market)` keys?**
    **A:** If the same vegetable on the same day at the same market appeared twice, it could accidentally get counted twice in averages or confuse time-series forecasting. Confirming `0` duplicate keys means each row represents a unique daily price record.
 
+---
+
+## Day 1 — Verification, Outlier Check, and Charts
+
+### What we did
+- Checked why our downloaded dataset has `129,232` rows while the package reference manual says `62,908` rows: compared our downloaded GitHub commit (`7e0e41dfb392be984e0837eed3165a6bb3c6d7e0`, `DESCRIPTION` version `1.1.0`) against the CRAN `1.1.0` tarball (`125,576` rows, published `2026-05-05`), and recorded the exact explanation in `docs/DATA_SOURCES.md`.
+- Updated `backend/convert_prices.py` to treat the `25` rows with `0.00` prices as missing (`NaN`) in `data/processed/vegetables_srilanka.csv` only, leaving `data/raw/` untouched.
+- Installed `matplotlib` (`3.11.2`) in `.venv`, updated `backend/check_prices.py` to calculate IQR outlier summaries and generate 4 PNG price charts (`Carrot`, `Beans`, `Tomato`, `Potato (Local)`) in `docs/charts/`, and wrote `docs/DATA_QUALITY.md`.
+
+### Why we did it
+Real-world datasets often have stale documentation numbers, `0.00` placeholders, and occasional reporting glitches (like the `2017-10-02` Pettah Retail tiny numbers). Documenting the exact package commit vs. CRAN release, cleaning `0.00` only in `data/processed/`, and plotting 4 vegetables helps us spot real scarcity spikes (like January 2024 carrots) versus data errors before building Component B.
+
+### Questions someone might ask me (with simple answers)
+1. **Q: Why didn't we delete the `0.00` prices inside the raw `.rda` file?**
+   **A:** We never edit `data/raw/` because it is our untouched original evidence. Instead, we clean `0.00` into `NaN` inside `data/processed/vegetables_srilanka.csv` and write down that rule in `docs/DATA_QUALITY.md` so everything stays repeatable and honest.
+
+2. **Q: Are high price spikes like `2,100` LKR/kg for Carrot data errors that we should remove?**
+   **A:** No! The January 2024 carrot spike is a real weather-driven scarcity event documented in our research proposal. Removing real scarcity spikes would blind our Component B scarcity forecast engine to the exact problem it needs to detect.
+
+
 
 
 

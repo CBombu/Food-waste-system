@@ -5,7 +5,7 @@ This file records the exact source, metadata, and verification status of every r
 ## 1. Sri Lanka Daily Vegetable Prices (`vegetablesSriLanka`)
 
 - **Package Name:** `vegetablesSriLanka` — *Daily Vegetable Prices of Sri Lanka*
-- **Package Version:** `1.1.0`
+- **Version in Downloaded `DESCRIPTION`:** `1.1.0`
 - **Authors:**
   - Thiyanga S. Talagala (Author, Creator & Maintainer — `ttalagala@sjp.ac.lk`, ORCID: `0000-0002-0656-9789`)
   - Thisuri Jayarathne (Author — ORCID: `0009-0004-3011-4364`)
@@ -14,25 +14,31 @@ This file records the exact source, metadata, and verification status of every r
 - **Original Data Source:** Central Bank of Sri Lanka (CBSL) Daily Price Report (*"Accessed from Daily Reports - Central Bank of Sri Lanka"*)
 - **Repository URL:** https://github.com/thiyangt/vegetablesSriLanka
 - **Package Website:** https://thiyangt.github.io/vegetablesSriLanka/
-- **Git Commit Downloaded:** `7e0e41dfb392be984e0837eed3165a6bb3c6d7e0`
+- **GitHub Commit Hash Downloaded:** `7e0e41dfb392be984e0837eed3165a6bb3c6d7e0` (`2026-06-21T00:44:54Z`)
 - **Download Date:** `2026-12-03`
-- **Local Raw File:** `data/raw/vegetablesSriLanka/data/vegetables.srilanka.rda`
+- **Local Raw File (untouched):** `data/raw/vegetablesSriLanka/data/vegetables.srilanka.rda`
 
-### Observed Dataset Structure (Raw `.rda`)
+### Why Our Dataset Has 129,232 Rows vs. 62,908 in the Reference Manual (and Comparison with CRAN)
+
+| Source | `DESCRIPTION` Version | `man/vegetables.srilanka.Rd` Text | Actual `.rda` Rows | Date Range |
+|---|---:|---|---:|---|
+| **CRAN Release** (`vegetablesSriLanka_1.1.0.tar.gz`, published `2026-05-05`, DOI: `10.32614/CRAN.package.vegetablesSriLanka`) | `1.1.0` | `62908 rows` (stale doc text) | `125,576` | `2016-08-01` to `2026-03-10` |
+| **Downloaded GitHub Copy** (commit `7e0e41dfb392be984e0837eed3165a6bb3c6d7e0`, committed `2026-06-21`) | `1.1.0` | `62908 rows` (stale doc text) | `129,232` | `2016-08-01` to `2026-06-12` |
+
+- **Why the reference manual says `62,908`:** In `R/vegetables.srilanka.R` (and the generated `man/vegetables.srilanka.Rd`), the `@format` documentation still states `62908 rows` from an earlier version of the package and was not updated when newer price records were appended.
+- **Why our GitHub copy (`129,232` rows) is larger than the CRAN `1.1.0` release (`125,576` rows):** After CRAN published `1.1.0` on `2026-05-05`, the package authors pushed further price updates to GitHub on `2026-05-07` and `2026-06-21` (including `3,656` new rows from `data-raw/21_6_2026.csv` merged by `data-raw/DATASETclean26_6_21.R`: `125,576 + 3,656 = 129,232`) without incrementing `Version: 1.1.0` in `DESCRIPTION`.
+
+### Observed Dataset Structure (`vegetables.srilanka.rda`)
 - **Rows:** `129,232`
 - **Columns (5):** `Date`, `Item`, `Type`, `Market`, `Price` (LKR per kg)
-- **Date Range:** `2016-08-01` to `2026-06-12`
+- **Date Range:** `2016-08-01` to `2026-06-12` (`2,304` unique dates)
 - **Markets (2):** `Dambulla`, `Pettah`
 - **Price Types (2):** `Retail`, `Wholesale`
 - **Items (15):** `Beans`, `Big Onion (Imp)`, `Big Onion (Local)`, `Brinjal`, `Cabbage`, `Carrot`, `Green Chilli`, `Lime`, `Potato (Imp)`, `Potato (Local)`, `Pumpkin`, `Red Onion (Imp)`, `Red Onion (Local)`, `Snake gourd`, `Tomato`
 
-### Processed CSV Verification (`data/processed/vegetables_srilanka.csv`)
-Checked with `backend/check_prices.py` on `2026-12-03`:
-- **Shape:** `129,232` rows x `5` columns (`2,304` unique dates, matching raw `.rda`)
-- **Duplicates:** `0` exact duplicate rows; `0` duplicate `(Date, Item, Type, Market)` keys
-- **Missing `Price` values:** `18,834` rows (`110,398` non-null prices)
-- **Zero/non-positive prices (`<= 0`):** `25` rows (`0.00` in `Big Onion (Local)`, `Red Onion (Imp)`, `Red Onion (Local)` — must be filtered/handled as invalid before modelling)
-- **Observed non-null price range:** `0.00` to `2,500.00` LKR/kg (median `160.00` LKR/kg)
+### Processed CSV (`data/processed/vegetables_srilanka.csv`)
+- Generated from the untouched raw `.rda` using `backend/convert_prices.py`.
+- Same `129,232` rows and `5` columns, with `25` rows where `Price == 0.00` converted to missing (`NaN`) as suspected missing values in processed data only (see `docs/DATA_QUALITY.md`).
 
 ### Manual Verification Spot-Check (Against CBSL Daily Price Reports)
 10 random non-null rows sampled across 10 different years (`random_state=42`) for manual cross-checking against original CBSL reports:
