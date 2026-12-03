@@ -14,6 +14,7 @@ from backend.crop_advisory.baseline import (
     compute_past_only_baseline,
     load_processed_prices,
 )
+from backend.crop_advisory.scarcity import compute_scarcity_ranking
 from backend.database import get_db
 from backend.depletion import compute_depletion_metrics
 from backend.models import Alert, Product, Reading, Sensor
@@ -25,6 +26,7 @@ from backend.schemas import (
     ProductRead,
     ReadingCreate,
     ReadingRead,
+    ScarcityForecastItem,
     SensorRead,
     SensorStockStatus,
     WeeklyBaselinePoint,
@@ -377,3 +379,23 @@ def get_seasonal_baseline(
         )
         for _, row in baseline_df.iterrows()
     ]
+
+
+@app.get("/advisory/scarcity", response_model=list[ScarcityForecastItem])
+def get_scarcity_ranking(
+    market: str | None = Query(default=None),
+    price_type: str = Query(default="Wholesale", alias="type"),
+    as_of_date: str | None = Query(default=None),
+    threshold: float = Query(default=40.0, ge=0, le=100),
+    limit: int = Query(default=20, ge=1, le=100),
+) -> list[ScarcityForecastItem]:
+    """Return crops ranked by 4-to-8-week scarcity score using only past data."""
+    daily = load_processed_prices()
+    ranked = compute_scarcity_ranking(
+        daily,
+        as_of_date=as_of_date,
+        market=market,
+        price_type=price_type,
+        scarcity_threshold=threshold,
+    )
+    return [ScarcityForecastItem(**r.__dict__) for r in ranked[:limit]]

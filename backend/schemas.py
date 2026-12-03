@@ -183,3 +183,20 @@ class WeeklyBaselinePoint(BaseModel):
     ratio_to_baseline: float | None
     status: str
 
+
+class ScarcityForecastItem(BaseModel):
+    """Explainable 4-to-8-week scarcity score for one vegetable/market/type."""
+
+    item: str
+    market: str
+    price_type: str
+    as_of_week: str
+    latest_price_lkr: float
+    baseline_price_lkr: float
+    forward_4_8w_baseline_lkr: float
+    ratio_to_baseline: float
+    excess_4w_trend_pct: float
+    scarcity_score: float
+    scarcity_flag: bool
+    reason: str
+

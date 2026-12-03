@@ -350,6 +350,30 @@ Vegetable prices in Sri Lanka rise and fall naturally with the Maha and Yala sea
 2. **Q: Why did we use the median instead of the mean for weekly prices and baselines?**
    **A:** The median is resistant to occasional extreme one-day typos (like the suspected `2017-10-02` low values) and sudden short spikes, giving a steadier picture of the typical price for that week.
 
+---
+
+## Step 16 (Component B): Explainable Scarcity Score (4–8 Weeks Ahead)
+
+### What we did
+- Created `backend/crop_advisory/scarcity.py` (`score_scarcity_for_series`, `compute_scarcity_ranking`) to score every vegetable from `0` to `100` using strictly past data up to `as_of_date`:
+  - Up to `40` points: current price ratio above the past-only seasonal baseline (`latest_price / baseline_price`)
+  - Up to `35` points: excess 4-week price climb faster than the expected seasonal trend
+  - Up to `25` points: 4-to-8-week ahead seasonal tightening in prior years
+- Generated a plain-English `reason` string and a configurable `scarcity_flag` (`>= 40.0`).
+- Added `GET /advisory/scarcity` to `backend/app.py` and `ScarcityForecastItem` to `backend/schemas.py`.
+- Created `tests/test_scarcity.py` verifying surging vs. calm crops, zero future data leakage, and the API endpoint; ran `pytest -v` (`29 passed, 1 warning in 19.86s`).
+
+### Why we did it
+Farmers wait 4 to 8 weeks between planting and harvesting most vegetables. A simple, transparent `0–100` score that compares recent price momentum against what is normal for the season spots forming supply gaps early—and explains *why* in plain numbers instead of acting like a mystery black box.
+
+### Questions someone might ask me (with simple answers)
+1. **Q: Why do we subtract the expected seasonal baseline change from the 4-week price trend?**
+   **A:** If a crop normally rises 15% every May as a season ends, a 15% rise isn't a surprise shortage. Comparing against the seasonal baseline trend isolates *unusual* upward pressure.
+
+2. **Q: Why keep the scarcity score a simple 3-part formula instead of a complex black-box model?**
+   **A:** Agricultural officers and farmers need to see *why* a crop was flagged (current price vs. seasonal norm, 4-week climb, and 4–8 week outlook). A transparent formula is easy to audit, test in a backtest, and explain.
+
+
 
 
 
