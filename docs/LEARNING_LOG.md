@@ -434,6 +434,29 @@ Farmers and cooperative collection centres need information in formats they can 
 2. **Q: What is the purpose of the "Log Planting Outcome" form?**
    **A:** Recording what crop a farmer actually planted and how much they harvested closes the feedback loop, so future seasons can measure engagement and refine the seasonal baseline.
 
+---
+
+## Step 20 (Component B): Leak-Free Historical Backtest (`docs/EVALUATION.md`)
+
+### What we did
+- Defined the ground-truth surge rule **before** testing: at week `t`, a surge occurs if the 4-to-8-week forward realised wholesale median is `>= 1.50x` (`+50%`) of the past-only 4–8 week seasonal baseline.
+- Created `backend/crop_advisory/backtest.py` and ran a walk-forward backtest using strictly past data (`<= t`) across `9,928` `(Item, Market, Week)` points in `data/processed/vegetables_srilanka.csv` (zero `SIMULATED` data).
+- Saved the full results honestly in `docs/EVALUATION.md`:
+  - **Scarcity Flag (`score >= 40`):** `Precision = 0.681`, `Recall = 0.662`, `F1 = 0.672`, `False Alarm Rate = 0.334`
+  - **Naive Seasonal Baseline (`ratio >= 1.50x`):** `Precision = 0.730`, `Recall = 0.690`, `F1 = 0.709`, `False Alarm Rate = 0.275`
+- Created `tests/test_backtest.py` and ran `pytest -v`.
+
+### Why we did it
+Testing on real historical data tells us whether our scarcity score actually beats a simple rule-of-thumb (`Naive Seasonal Baseline`). Reporting honestly that the naive baseline beat our prototype score (`0.709` vs `0.672` F1) shows real scientific integrity and points directly to future improvements (such as inflation-adjusting nominal LKR baselines).
+
+### Questions someone might ask me (with simple answers)
+1. **Q: Why did the simpler Naive Seasonal Baseline beat our Scarcity Flag in the backtest?**
+   **A:** Sri Lanka had strong food inflation between 2016 and 2024, so prices often stayed `>= 1.50x` older nominal baselines for months at a time. Checking the current price ratio directly (`Naive`) captured that persistence, while our extra trend points added false alarms (`33.4%` vs `27.5%`).
+
+2. **Q: Why must we define the `1.50x` surge threshold *before* running the backtest and never include `SIMULATED` data?**
+   **A:** Changing thresholds after seeing test scores is cheating ("p-hacking"), and `SIMULATED` retail sensors are pretend data—backtesting only on real historical prices proves how the forecast behaves in the real world.
+
+
 
 
 
