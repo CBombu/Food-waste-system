@@ -71,4 +71,25 @@ A virtual environment is like a private toy box just for this project. Installin
 2. **Q: If `.venv` is ignored in `.gitignore`, how does someone else get the packages when they clone our GitHub repo?**
    **A:** They use `requirements.txt`! After cloning the repo and making their own `.venv`, they run `pip install -r requirements.txt` to install the exact same package versions.
 
+---
+
+## Day 1 — Step 4: Download `vegetablesSriLanka` Price Data & Record Source
+
+### What we did
+- Downloaded the `vegetablesSriLanka` R data package from `https://github.com/thiyangt/vegetablesSriLanka` into `data/raw/vegetablesSriLanka/`.
+- Read its `DESCRIPTION` and documentation files to find the exact package version (`1.1.0`), authors, licence (`GPL-3`), and original source (Central Bank of Sri Lanka Daily Price Report).
+- Used `pyreadr` inside `.venv` to inspect `data/raw/vegetablesSriLanka/data/vegetables.srilanka.rda` without changing it (`129,232` rows, 5 columns, `2016-08-01` to `2026-06-12`, 15 items, `Dambulla` and `Pettah` markets, `Retail` and `Wholesale` types).
+- Recorded all dataset metadata and a 10-row spot-check table (across 10 different years) in `docs/DATA_SOURCES.md`.
+
+### Why we did it
+Before using real-world numbers in a research or software project, we must keep an untouched copy in `data/raw/`, write down exactly who made it and what licence it has, and spot-check a few random rows against the original Central Bank reports so we trust our data.
+
+### Questions someone might ask me (with simple answers)
+1. **Q: Why can't we just download a dataset and start using it without writing `docs/DATA_SOURCES.md`?**
+   **A:** Writing down the source, version, authors, licence, and download date proves our data is real (not made up), respects the creators' GPL-3 licence, and lets anyone reproduce our exact results later.
+
+2. **Q: Why are we spot-checking 10 random rows against the Central Bank of Sri Lanka reports?**
+   **A:** Even well-made datasets can have typos or copy errors. Checking 10 random dates across different years against the original CBSL reports gives us confidence that the numbers match reality before we build our crop advisory model on top of them.
+
+
 

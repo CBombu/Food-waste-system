@@ -1,0 +1,83 @@
+---
+output: github_document
+---
+
+<!-- README.md is generated from README.Rmd. Please edit that file -->
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  fig.path = "man/figures/README-",
+  out.width = "100%"
+)
+```
+
+# vegetablesSriLanka 
+
+<!--<img src="logo/vegetableSriLanka_hex.png" align="right" height="200"/>-->
+
+
+## Installation
+
+You can install the development version of vegetablesSriLanka from GitHub with:
+
+``` r
+# install.packages("pak")
+pak::pak("thiyangt/vegetablesSriLanka")
+```
+
+## Load data
+
+
+
+```{r example}
+library(vegetablesSriLanka)
+data("vegetables.srilanka")
+head(vegetables.srilanka)
+tail(vegetables.srilanka)
+```
+
+
+
+## Example
+
+## Fill missing gaps
+
+```{r}
+filled <- fillgaps_vegetable_prices(
+   data = vegetables.srilanka,
+   item = "Carrot",
+   market = "Dambulla",
+   type = "Retail"
+ )
+filled
+```
+
+
+## Plot data
+
+```{r, message=FALSE, warning=FALSE}
+plot_vegetable_prices(
+   data = vegetables.srilanka,
+   item = "Carrot",
+   market = "Dambulla",
+   type = "Retail"
+ )
+```
+
+
+
+## Data Quality Analysis
+
+
+```{r, warning=FALSE, message=FALSE}
+dqa <- visualize_missingness(
+  data = vegetables.srilanka,
+  group_var = "Item",
+  target_var = "Price"
+ )
+dqa$data_structure
+dqa$missing_map
+dqa$missing_by_group
+```

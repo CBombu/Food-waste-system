@@ -1,0 +1,27 @@
+Package: vegetablesSriLanka
+Type: Package
+Title: Daily Vegetable Prices of Sri Lanka
+Version: 1.1.0
+Authors@R: c(
+   person("Thiyanga S.", "Talagala", email = "ttalagala@sjp.ac.lk", role = c("aut", "cre"), comment=c(ORCID = "0000-0002-0656-9789")),
+   person("Thisuri", "Jayarathne", role = c("aut"), comment = c(ORCID = "0009-0004-3011-4364")),
+    person("Priyanga Dilini", "Talagala", role = c("aut"), comment = c(ORCID = "0000-0003-2870-7449"))
+  )
+Description: Provides retail and wholesale vegetable price data from two major market hubs in Sri Lanka, Dambulla and Pettah. Includes tools for analyzing, visualizing, and comparing vegetable prices across markets.
+Maintainer: Thiyanga S. Talagala <ttalagala@sjp.ac.lk>
+License: GPL-3
+Encoding: UTF-8
+LazyData: true
+Depends: 
+    R (>= 4.1.0)
+Imports:
+    tsibble,
+    dplyr,
+    naniar,
+    visdat,
+    ggplot2
+RoxygenNote: 7.3.3
+Suggests:
+    knitr,
+    rmarkdown
+URL: https://thiyangt.github.io/vegetablesSriLanka/
