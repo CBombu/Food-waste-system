@@ -60,6 +60,11 @@ class TestShelfMonitoringAPI(unittest.TestCase):
         self.assertEqual(docs.status_code, 200)
         self.assertIn("Swagger UI", docs.text)
 
+        report = self.client.get("/analytics/weekly-report", headers={"Origin": "http://localhost:5173"})
+        self.assertEqual(report.status_code, 200)
+        self.assertEqual(report.json()["mode"], "SIMULATED")
+        self.assertEqual(report.headers.get("access-control-allow-origin"), "http://localhost:5173")
+
     def test_register_and_list_product(self) -> None:
         payload = {
             "name": "Cabbage [SIMULATED]",

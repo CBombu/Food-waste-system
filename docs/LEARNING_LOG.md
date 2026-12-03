@@ -303,6 +303,33 @@ Writing end-to-end scenario tests checks how the database, FastAPI, simulator, d
 2. **Q: Why did `docs/TEST_REPORT.md` record the failed test runs instead of showing only the final pass?**
    **A:** Honest engineering reports show what broke, why it broke, and how it was fixed—plus Step 12 of `PROMPT_GUIDE.md` explicitly requires recording actual results including failures.
 
+---
+
+## Step 13 (Component A): React (Vite) Web Dashboard
+
+### What we did
+- Added CORS middleware (`http://localhost:5173`, `http://127.0.0.1:5173`) and `GET /analytics/weekly-report` (with store-wide aggregated product totals and `mode: "SIMULATED"`) to `backend/app.py` and `backend/schemas.py`, plus a test in `tests/test_api.py`.
+- Scaffolded a React + Vite app in `frontend/` (`package.json`, `vite.config.js`, `index.html`, `src/main.jsx`, `src/styles.css`) while keeping `frontend/node_modules/` and `frontend/dist/` ignored in `.gitignore`.
+- Built `frontend/src/App.jsx`, `frontend/src/components/DepletionChart.jsx`, and `frontend/src/components/AlertIcon.jsx` with:
+  - Prominent `SIMULATED DATA` banner
+  - Store > Aisle > Shelf drill-down filters
+  - Live shelf stock table (clicking any row updates the chart)
+  - SVG depletion curve chart (blue sales drop, green dashed restock jump)
+  - Alerts panel with icons, text reasons, and Mock SMS preview (`Evaluate Alerts` button)
+  - Last updated timestamp and Weekly Wastage & Store Aggregation Report (`SIMULATED`)
+- Verified `npm run build` (`vite build` in `1.67s`, 29 modules) and `pytest -v` (`22 passed, 1 warning in 11.95s`).
+
+### Why we did it
+Store owners and staff cannot read raw SQLite tables or JSON APIs during a busy day. A clean web dashboard turns live sensor weights, depletion slopes, and alerts into one visual screen—while the `SIMULATED DATA` banner prevents anyone from mistaking prototype numbers for real store measurements.
+
+### Questions someone might ask me (with simple answers)
+1. **Q: Why did we need to add CORS (`CORSMiddleware`) to `backend/app.py`?**
+   **A:** Our React webpage runs on port `5173` while FastAPI runs on port `8000`. Browsers block a page on one port from reading data on another port unless the backend explicitly gives permission via CORS headers.
+
+2. **Q: Why does the dashboard show a `SIMULATED DATA` banner at the top and a benchmark note in the weekly report?**
+   **A:** Because no physical load cells are installed in a store yet. Labelling everything `SIMULATED` and clearly separating the proposal's `Rs. 216,000/month` Sri Lankan benchmark from our prototype data keeps our academic reporting 100% honest.
+
+
 
 
 

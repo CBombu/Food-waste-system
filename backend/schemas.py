@@ -134,3 +134,33 @@ class AlertRead(BaseModel):
     created_at: str
     model_config = ConfigDict(from_attributes=True)
 
+
+class AggregatedProductSummary(BaseModel):
+    """Store-wide aggregated stock total for one product."""
+
+    product_id: int
+    product_name: str
+    category: str
+    sensor_count: int
+    total_weight_g: float
+    total_estimated_units: float
+    avg_depletion_rate_g_per_hr: float | None
+    is_simulated: int
+
+
+class WeeklyWastageReport(BaseModel):
+    """Weekly simulated shelf summary (never claims measured real-store savings)."""
+
+    mode: str
+    generated_at: str
+    active_sensors: int
+    total_readings: int
+    total_stock_kg: float
+    total_estimated_units: float
+    restock_events_detected: int
+    reorder_suggestions_count: int
+    spoilage_risk_count: int
+    flagged_spoilage_products: list[str]
+    aggregated_products: list[AggregatedProductSummary]
+    benchmark_note: str
+

@@ -1,9 +1,10 @@
 """FastAPI application for Component A shelf monitoring ingestion and product registry."""
 
 from contextlib import asynccontextmanager
-from datetime import timezone
+from datetime import datetime, timezone
 
 from fastapi import Depends, FastAPI, HTTPException, Query, status
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -12,6 +13,7 @@ from backend.database import get_db
 from backend.depletion import compute_depletion_metrics
 from backend.models import Alert, Product, Reading, Sensor
 from backend.schemas import (
+    AggregatedProductSummary,
     AlertEvaluateRequest,
     AlertRead,
     ProductCreate,
@@ -20,6 +22,7 @@ from backend.schemas import (
     ReadingRead,
     SensorRead,
     SensorStockStatus,
+    WeeklyWastageReport,
 )
 from backend.seed_db import init_db
 
@@ -36,6 +39,19 @@ app = FastAPI(
     description="Software prototype ingestion API for shelf weight monitoring (uses SIMULATED sensor data).",
     version="0.1.0",
     lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:4173",
+        "http://127.0.0.1:4173",
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 
@@ -253,3 +269,59 @@ def evaluate_alerts(
         for alert in newly_created:
             db.refresh(alert)
     return newly_created
+
+
+@app.get("/analytics/weekly-report", response_model=WeeklyWastageReport)
+def get_weekly_report(db: Session = Depends(get_db)) -> WeeklyWastageReport:
+    """Return a SIMULATED weekly shelf summary and per-product store aggregation."""
+    statuses = get_all_stock_status(db)
+    alerts = db.query(Alert).all()
+    total_readings = db.query(Reading).count()
+
+    total_weight_g = sum(s.latest_weight_g or 0.0 for s in statuses)
+    total_units = sum(s.estimated_units or 0.0 for s in statuses)
+    restocks = sum(s.restock_intervals_ignored for s in statuses)
+    reorder_count = sum(1 for a in alerts if a.alert_type == "REORDER_SUGGESTION")
+    spoilage_alerts = [a for a in alerts if a.alert_type == "SPOILAGE_RISK"]
+
+    product_names_by_id = {s.product_id: s.product_name for s in statuses}
+    flagged_products = sorted({product_names_by_id.get(a.product_id, str(a.product_id)) for a in spoilage_alerts})
+
+    grouped: dict[int, list[SensorStockStatus]] = {}
+    for item in statuses:
+        grouped.setdefault(item.product_id, []).append(item)
+
+    aggregated: list[AggregatedProductSummary] = []
+    for prod_id, items in sorted(grouped.items()):
+        rates = [i.depletion_rate_g_per_hr for i in items if i.depletion_rate_g_per_hr is not None]
+        avg_rate = round(sum(rates) / len(rates), 2) if rates else None
+        aggregated.append(
+            AggregatedProductSummary(
+                product_id=prod_id,
+                product_name=items[0].product_name,
+                category=items[0].category,
+                sensor_count=len(items),
+                total_weight_g=round(sum(i.latest_weight_g or 0.0 for i in items), 2),
+                total_estimated_units=round(sum(i.estimated_units or 0.0 for i in items), 2),
+                avg_depletion_rate_g_per_hr=avg_rate,
+                is_simulated=1 if any(i.is_simulated for i in items) else 0,
+            )
+        )
+
+    return WeeklyWastageReport(
+        mode="SIMULATED",
+        generated_at=datetime.now(timezone.utc).isoformat(),
+        active_sensors=len(statuses),
+        total_readings=total_readings,
+        total_stock_kg=round(total_weight_g / 1000.0, 2),
+        total_estimated_units=round(total_units, 2),
+        restock_events_detected=restocks,
+        reorder_suggestions_count=reorder_count,
+        spoilage_risk_count=len(spoilage_alerts),
+        flagged_spoilage_products=flagged_products,
+        aggregated_products=aggregated,
+        benchmark_note=(
+            "SIMULATED prototype summary only (no live store pilot yet). "
+            "Proposal benchmark (Kumara et al., 2018): Rs. 216,000/month average supermarket loss per outlet."
+        ),
+    )
