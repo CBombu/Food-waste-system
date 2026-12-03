@@ -1,0 +1,87 @@
+"""Pydantic schemas and input validation for Component A API endpoints."""
+
+import math
+from datetime import datetime, timezone
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+class ProductCreate(BaseModel):
+    """Payload to register a new produce item."""
+
+    name: str = Field(..., min_length=1, max_length=120)
+    category: str = Field(..., min_length=1, max_length=40)
+    unit_weight_g: float = Field(..., gt=0)
+    supplier_lead_time_hours: float = Field(..., gt=0)
+    expected_sales_rate_g_per_hr: float = Field(..., ge=0)
+    is_simulated: int = Field(default=1, ge=0, le=1)
+
+    @field_validator("name", "category")
+    @classmethod
+    def _strip_non_empty(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("must not be blank")
+        return cleaned
+
+
+class ProductRead(ProductCreate):
+    """Product record returned by the API."""
+
+    id: int
+    model_config = ConfigDict(from_attributes=True)
+
+
+class SensorRead(BaseModel):
+    """Registered sensor node returned by the API."""
+
+    sensor_id: str
+    shelf_id: int
+    product_id: int
+    status: str
+    is_simulated: int
+    model_config = ConfigDict(from_attributes=True)
+
+
+class ReadingCreate(BaseModel):
+    """Weight reading payload sent by a sensor node or simulator."""
+
+    sensor_id: str = Field(..., min_length=1, max_length=60)
+    timestamp: datetime
+    weight_g: float
+    is_simulated: int = Field(default=1, ge=0, le=1)
+
+    @field_validator("sensor_id")
+    @classmethod
+    def _validate_sensor_id(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("sensor_id must not be blank")
+        return cleaned
+
+    @field_validator("weight_g")
+    @classmethod
+    def _validate_weight_g(cls, value: float) -> float:
+        if not math.isfinite(value) or value < 0:
+            raise ValueError("weight_g must be 0 or greater (cannot be negative)")
+        return value
+
+    @field_validator("timestamp")
+    @classmethod
+    def _validate_not_future(cls, value: datetime) -> datetime:
+        utc_value = value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+        if utc_value > datetime.now(timezone.utc):
+            raise ValueError("timestamp cannot be in the future")
+        return utc_value
+
+
+class ReadingRead(BaseModel):
+    """Stored reading record returned by the API."""
+
+    id: int
+    sensor_id: str
+    timestamp: str
+    weight_g: float
+    is_simulated: int
+    created_at: str
+    model_config = ConfigDict(from_attributes=True)

@@ -190,6 +190,28 @@ Think of SQLite as a single-file filing cabinet on our laptop, and SQLAlchemy as
 2. **Q: Why is `data/food_waste.db` ignored by Git (`*.db` in `.gitignore`)?**
    **A:** Database `.db` files change every time we run tests or sensor simulations and contain binary data. Instead of saving the database file in Git, we save the Python code (`models.py` and `seed_db.py`) so anyone can rebuild a clean database anytime.
 
+---
+
+## Step 8 (Component A): FastAPI Ingestion & Product API
+
+### What we did
+- Installed `fastapi` (`0.165.0`), `uvicorn` (`0.55.0`), and `httpx` (`0.29.0`) in `.venv` and updated `requirements.txt`.
+- Created `backend/schemas.py` with Pydantic validation rules for products (`ProductCreate`, `ProductRead`) and sensor weight readings (`ReadingCreate`, `ReadingRead`).
+- Created `backend/app.py` with FastAPI endpoints (`GET /health`, `GET /products`, `POST /products`, `GET /sensors`, `GET /readings`, `POST /readings`) connected to SQLite via SQLAlchemy `get_db()`.
+- Enforced validation in `POST /readings`: rejects missing fields (`422`), negative `weight_g` (`422`), future timestamps (`422`), unregistered `sensor_id` (`404`), and duplicate `(sensor_id, timestamp)` readings (`409`) with clear error messages.
+- Created `tests/test_api.py` (4 API tests) and ran all 6 tests in `tests/` (`Ran 6 tests in 1.016s — OK`), plus verified `http://127.0.0.1:8000/docs`, `/health`, and `/products` return HTTP `200`.
+
+### Why we did it
+If our database is the filing cabinet, the FastAPI server is the friendly receptionist at the front door. Before letting any sensor message into the filing cabinet, the receptionist checks that the weight isn't negative, the clock isn't in the future, the sensor actually exists, and the exact same timestamp wasn't already saved.
+
+### Questions someone might ask me (with simple answers)
+1. **Q: Why do we reject duplicate `(sensor_id, timestamp)` readings and future timestamps at the API instead of just saving everything?**
+   **A:** If a sensor sends the same message twice because of a Wi-Fi retry, saving it twice would corrupt averages and charts; and a future timestamp means the device clock is wrong. Catching bad data at the door keeps our database clean.
+
+2. **Q: What is `http://127.0.0.1:8000/docs`?**
+   **A:** FastAPI automatically builds an interactive Swagger UI webpage from our Pydantic schemas so we (and examiners) can view every endpoint and test sending JSON payloads right in the browser.
+
+
 
 
 
