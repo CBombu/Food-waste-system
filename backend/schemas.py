@@ -200,3 +200,18 @@ class ScarcityForecastItem(BaseModel):
     scarcity_flag: bool
     reason: str
 
+
+class FilteredCropItem(BaseModel):
+    """Crop candidate after running Scarcity Scoring then Natural-Cycle Filter."""
+
+    item: str
+    market: str
+    scarcity_score: float
+    scarcity_flag: bool
+    scarcity_reason: str
+    eligibility: str
+    filter_reason: str
+    growing_duration_days: str
+    seasons: list[str]
+    source_urls: list[str]
+

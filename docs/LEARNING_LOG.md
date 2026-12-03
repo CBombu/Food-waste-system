@@ -373,6 +373,27 @@ Farmers wait 4 to 8 weeks between planting and harvesting most vegetables. A sim
 2. **Q: Why keep the scarcity score a simple 3-part formula instead of a complex black-box model?**
    **A:** Agricultural officers and farmers need to see *why* a crop was flagged (current price vs. seasonal norm, 4-week climb, and 4–8 week outlook). A transparent formula is easy to audit, test in a backtest, and explain.
 
+---
+
+## Step 17 (Component B): Natural-Cycle Constraint Filter (`doa.gov.lk`)
+
+### What we did
+- Verified cultivation seasons (`Maha` / `Yala`), districts/zones, and growing durations directly from official Department of Agriculture (`doa.gov.lk`) HORDI crop/variety pages and NAICC Crop Calendar charts—recording every `https://doa.gov.lk/...` source URL in `docs/DATA_SOURCES.md` and marking any unstated details (such as `Lime` or `Brinjal`/`Cabbage` seasons) as `UNKNOWN`.
+- Created `backend/crop_advisory/crop_calendar.py` (`CROP_CALENDAR` and `apply_natural_cycle_filter`) and connected `GET /advisory/viable-crops` in `backend/app.py` so the Natural-Cycle Filter runs **after** Step 16's Scarcity Forecast Engine.
+- Excluded imported market items (`Big Onion (Imp)`, `Red Onion (Imp)`, `Potato (Imp)`) from local farmer planting options.
+- Created `tests/test_crop_calendar.py` and ran `pytest -v`.
+
+### Why we did it
+Even if carrots or pumpkins have a high scarcity score, telling a farmer in Anuradhapura to plant cool-climate crops or Yala-only pumpkins during the wrong monsoon would be bad agricultural advice. Checking official Department of Agriculture crop calendars *after* scarcity scoring ensures every suggestion is biologically realistic.
+
+### Questions someone might ask me (with simple answers)
+1. **Q: Why did we mark `Lime` and some crop durations/seasons as `UNKNOWN` instead of filling them in from memory?**
+   **A:** Our project rules forbid inventing data. Because we only accept verified facts from official `doa.gov.lk` sources, anything not explicitly printed on those official pages is marked `UNKNOWN` so the user can check or supply verified sources.
+
+2. **Q: Why must the Natural-Cycle Filter run *after* the Scarcity Score?**
+   **A:** First we learn what the market is running short of (the scarcity ranking), and then we narrow that list to what can safely grow in the farmer's district and season. That keeps market demand and agronomy separate and explainable.
+
+
 
 
 

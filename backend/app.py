@@ -14,6 +14,7 @@ from backend.crop_advisory.baseline import (
     compute_past_only_baseline,
     load_processed_prices,
 )
+from backend.crop_advisory.crop_calendar import apply_natural_cycle_filter
 from backend.crop_advisory.scarcity import compute_scarcity_ranking
 from backend.database import get_db
 from backend.depletion import compute_depletion_metrics
@@ -22,6 +23,7 @@ from backend.schemas import (
     AggregatedProductSummary,
     AlertEvaluateRequest,
     AlertRead,
+    FilteredCropItem,
     ProductCreate,
     ProductRead,
     ReadingCreate,
@@ -399,3 +401,42 @@ def get_scarcity_ranking(
         scarcity_threshold=threshold,
     )
     return [ScarcityForecastItem(**r.__dict__) for r in ranked[:limit]]
+
+
+@app.get("/advisory/viable-crops", response_model=list[FilteredCropItem])
+def get_viable_crops(
+    district: str = Query(default="Badulla"),
+    target_month: int = Query(default=3, ge=1, le=12, alias="month"),
+    market: str | None = Query(default="Dambulla"),
+    price_type: str = Query(default="Wholesale", alias="type"),
+    as_of_date: str | None = Query(default=None),
+    threshold: float = Query(default=40.0, ge=0, le=100),
+    viable_only: bool = Query(default=False),
+) -> list[FilteredCropItem]:
+    """Run scarcity scoring FIRST, then apply the DOA Natural-Cycle Constraint Filter."""
+    daily = load_processed_prices()
+    ranked = compute_scarcity_ranking(
+        daily,
+        as_of_date=as_of_date,
+        market=market,
+        price_type=price_type,
+        scarcity_threshold=threshold,
+    )
+    filtered = apply_natural_cycle_filter(ranked, district=district, target_month=target_month)
+    if viable_only:
+        filtered = [c for c in filtered if c.eligibility == "VIABLE"]
+    return [
+        FilteredCropItem(
+            item=c.item,
+            market=c.market,
+            scarcity_score=c.scarcity_score,
+            scarcity_flag=c.scarcity_flag,
+            scarcity_reason=c.scarcity_reason,
+            eligibility=c.eligibility,
+            filter_reason=c.filter_reason,
+            growing_duration_days=c.growing_duration_days,
+            seasons=list(c.seasons),
+            source_urls=list(c.source_urls),
+        )
+        for c in filtered
+    ]

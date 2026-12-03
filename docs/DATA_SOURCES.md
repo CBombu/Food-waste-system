@@ -55,3 +55,24 @@ This file records the exact source, metadata, and verification status of every r
 | 2024-03-13 | Green Chilli | Pettah | Wholesale | 300.0 | |
 | 2025-10-30 | Beans | Dambulla | Wholesale | 425.0 | |
 | 2026-01-08 | Brinjal | Dambulla | Wholesale | 300.0 | |
+
+---
+
+## 2. Official Department of Agriculture Sri Lanka Crop Calendar Sources (`doa.gov.lk`)
+
+Verified directly from official Department of Agriculture (`doa.gov.lk`) HORDI crop/variety pages and NAICC Crop Calendar charts on `2026-12-03` (implemented in `backend/crop_advisory/crop_calendar.py`). Any item, season, district, or duration not explicitly printed on an official `doa.gov.lk` source is marked **`UNKNOWN`**.
+
+| Crop | Verified Details | Official DOA Source Links |
+|---|---|---|
+| **Carrot** | All agro-ecological zones (prefers cool up-country); specific months `UNKNOWN`; duration `110` days (`New Kuroda`) / `90` days flowering (`Lanka Carrot`) | https://doa.gov.lk/hordi-crop-carrot/ <br> https://doa.gov.lk/hordi-variety-carrot/ |
+| **Beans** | `Badulla`, `Nuwara Eliya`, `Matale`, `Kandy`; `Maha` Nov–Dec, `Yala` Mar–Apr (Badulla); duration `45` (Bush) to `60` (Vine) days | https://doa.gov.lk/hordi-crop-bean/ |
+| **Tomato** | All zones except up-country wet zone; nursery mid-March (`Yala`) or end-August (`Maha`); duration `UNKNOWN` | https://doa.gov.lk/hordi-crop-tomato/ <br> https://doa.gov.lk/hordi-variety1-tomato/ |
+| **Brinjal** | Up to `1300 m` elevation; season `UNKNOWN`; `25–30` days nursery + harvest `10–12` weeks (`70–84` days) after transplant | https://doa.gov.lk/hordi-crop-brinjal/ |
+| **Cabbage** | All zones (prefers up-country cool; heat-tolerant in dry zone); season `UNKNOWN`; duration `90–110` days | https://doa.gov.lk/hordi-crop-cabbage/ |
+| **Pumpkin** | Dry & intermediate zones up to `500 m`; `Yala` season; `Pathma` maturity `75–80` days | https://doa.gov.lk/hordi-crop-pumpkin/ <br> https://doa.gov.lk/hordi-variety-pumpkin/ |
+| **Snake gourd** | `Matale`, `Kandy`, `Hambantota`, `Kurunegala`, `Ratnapura` (up to `500 m`); Dry zone `Yala`, Wet zone year-round; duration `60–75` days | https://doa.gov.lk/hordi-crop-snake-gourd/ |
+| **Potato (Local)** | `Nuwara Eliya`, `Badulla`, `Jaffna`, `Puttalam (Kalpitiya)`; `Maha` Aug–Oct, `Yala` Mar–May (Nuwara Eliya); `Golden Star` `100–110` days | https://doa.gov.lk/hordi-crop-potato/ <br> https://doa.gov.lk/hordi-variety-potato/ <br> https://doa.gov.lk/naicc-publications-crop-calender/ |
+| **Green Chilli** | 13 Dry/Intermediate NAICC districts; `Maha` Sep–Nov, `Yala` Mar–May; exact harvest days `UNKNOWN` (`16` weeks top-dressing schedule) | https://doa.gov.lk/naicc-publications-crop-calender/ |
+| **Big Onion (Local)** | 17 Dry/Intermediate NAICC districts; `Yala` (cultivation from mid-March, harvest Oct); exact days `UNKNOWN` | https://doa.gov.lk/naicc-publications-crop-calender/ |
+| **Red Onion (Local)** | 17 NAICC Dry Zone districts; `Maha` Dec–Jan, `Yala` May–Jun; exact days `UNKNOWN` (~3 months on chart) | https://doa.gov.lk/naicc-publications-crop-calender/ |
+| **Lime** | `UNKNOWN` (no official English DOA crop calendar / HORDI crop page found) | https://doa.gov.lk/naicc-publications-crop-calender/ |
