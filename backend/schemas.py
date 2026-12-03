@@ -111,3 +111,26 @@ class SensorStockStatus(BaseModel):
     status: str
     is_simulated: int
 
+
+class AlertEvaluateRequest(BaseModel):
+    """Optional configurable threshold overrides when evaluating alerts."""
+
+    spoilage_ratio_threshold: float = Field(default=0.25, gt=0, lt=1)
+    soft_fruit_spoilage_ratio_threshold: float = Field(default=0.35, gt=0, lt=1)
+    reorder_lead_time_buffer_hours: float = Field(default=0.0, ge=0)
+
+
+class AlertRead(BaseModel):
+    """Reorder suggestion or spoilage-risk flag returned by the API."""
+
+    id: int
+    sensor_id: str
+    product_id: int
+    alert_type: str
+    reason: str
+    projected_stockout_at: str | None
+    mock_channel_payload: str | None
+    is_simulated: int
+    created_at: str
+    model_config = ConfigDict(from_attributes=True)
+

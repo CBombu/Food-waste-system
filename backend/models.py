@@ -106,3 +106,22 @@ class Reading(Base):
     created_at: Mapped[str] = mapped_column(String(40), nullable=False, default=utc_now_iso)
 
     sensor: Mapped["Sensor"] = relationship(back_populates="readings")
+
+
+class Alert(Base):
+    """Reorder suggestion or spoilage-risk flag generated from shelf readings."""
+
+    __tablename__ = "alerts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    sensor_id: Mapped[str] = mapped_column(ForeignKey("sensors.sensor_id", ondelete="CASCADE"), nullable=False)
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), nullable=False)
+    alert_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    reason: Mapped[str] = mapped_column(String(500), nullable=False)
+    projected_stockout_at: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    mock_channel_payload: Mapped[str | None] = mapped_column(String(1000), nullable=True)
+    is_simulated: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    created_at: Mapped[str] = mapped_column(String(40), nullable=False, default=utc_now_iso)
+
+    sensor: Mapped["Sensor"] = relationship()
+    product: Mapped["Product"] = relationship()

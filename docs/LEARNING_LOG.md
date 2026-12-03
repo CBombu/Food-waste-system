@@ -259,6 +259,30 @@ Knowing only the current weight is not enough—a shelf with `1,600 g` left coul
 2. **Q: Why return `"insufficient data"` instead of `0` when there is only 1 reading or flat weight?**
    **A:** With only 1 reading you cannot know how fast items are selling, and if depletion is `0 g/hr` dividing remaining weight by `0` is impossible (`division by zero`). Showing `"insufficient data"` is honest and safe.
 
+---
+
+## Step 11 (Component A): Reorder Suggestions & Spoilage-Risk Alerts
+
+### What we did
+- Added the `alerts` table (`Alert` model) to `backend/models.py`.
+- Created `backend/alerts.py` (`AlertConfig`, `evaluate_alerts_for_sensor`) with configurable thresholds:
+  - `REORDER_SUGGESTION` when `hours_until_stockout <= supplier_lead_time_hours + reorder_lead_time_buffer_hours` (explicitly states no automatic order is placed).
+  - `SPOILAGE_RISK` when `depletion_rate_g_per_hr` drops below `expected_sales_rate_g_per_hr * threshold` (default `25%`, or `35%` for `soft_fruit` like Banana).
+  - Builds mock SMS and email JSON payloads (`mode: "MOCK_ONLY"`, `[SIMULATED]`) without sending real messages.
+- Added `POST /analytics/alerts/evaluate` and `GET /analytics/alerts` to `backend/app.py` and schemas to `backend/schemas.py`.
+- Created `tests/test_alerts.py` and ran all 15 unit tests (`Ran 15 tests in 6.353s — OK`).
+
+### Why we did it
+Seeing numbers on a screen isn't enough if a busy shop owner misses them. Automatically highlighting *when* to reorder (before running empty) and *when* sales suddenly slow down (suggesting produce may be spoiling on the shelf) turns raw weight readings into clear, human-approved actions.
+
+### Questions someone might ask me (with simple answers)
+1. **Q: Why does our system only *suggest* a reorder instead of placing the order automatically?**
+   **A:** A store owner might already know a holiday is coming, a supplier is delayed, or a tray is being discontinued. Keeping humans in charge prevents unwanted deliveries and wasted stock.
+
+2. **Q: Why does `soft_fruit` (like Banana) have a stricter spoilage-risk threshold (`35%`) than harder vegetables (`25%`)?**
+   **A:** As noted in the NIPHM post-harvest research in our proposal, soft fruits like bananas spoil much faster and still suffer high losses even in improved supply chains, so slow movement needs to be flagged earlier.
+
+
 
 
 
