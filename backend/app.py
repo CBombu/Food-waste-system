@@ -9,6 +9,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.alerts import AlertConfig, evaluate_alerts_for_sensor
+from backend.crop_advisory.baseline import (
+    build_weekly_series,
+    compute_past_only_baseline,
+    load_processed_prices,
+)
 from backend.database import get_db
 from backend.depletion import compute_depletion_metrics
 from backend.models import Alert, Product, Reading, Sensor
@@ -22,6 +27,7 @@ from backend.schemas import (
     ReadingRead,
     SensorRead,
     SensorStockStatus,
+    WeeklyBaselinePoint,
     WeeklyWastageReport,
 )
 from backend.seed_db import init_db
@@ -325,3 +331,49 @@ def get_weekly_report(db: Session = Depends(get_db)) -> WeeklyWastageReport:
             "Proposal benchmark (Kumara et al., 2018): Rs. 216,000/month average supermarket loss per outlet."
         ),
     )
+
+
+@app.get("/advisory/baseline", response_model=list[WeeklyBaselinePoint])
+def get_seasonal_baseline(
+    item: str = Query(default="Carrot"),
+    market: str = Query(default="Dambulla"),
+    price_type: str = Query(default="Wholesale", alias="type"),
+    as_of_date: str | None = Query(default=None),
+    limit: int = Query(default=26, ge=1, le=600),
+) -> list[WeeklyBaselinePoint]:
+    """Return weekly prices and past-only seasonal baselines for a Sri Lankan vegetable."""
+    daily = load_processed_prices()
+    subset = daily[
+        (daily["Item"] == item) & (daily["Market"] == market) & (daily["Type"] == price_type)
+    ]
+    if subset.empty:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"No price data for item='{item}', market='{market}', type='{price_type}'",
+        )
+
+    weekly = build_weekly_series(subset, as_of_date=as_of_date)
+    baseline_df = compute_past_only_baseline(weekly).tail(limit)
+
+    def _opt_float(val):
+        return None if val is None or (isinstance(val, float) and val != val) else float(val)
+
+    return [
+        WeeklyBaselinePoint(
+            item=row["Item"],
+            market=row["Market"],
+            type=row["Type"],
+            week_start=row["week_start"].strftime("%Y-%m-%d"),
+            iso_year=int(row["iso_year"]),
+            week_of_year=int(row["week_of_year"]),
+            weekly_price_lkr=float(row["weekly_price_lkr"]),
+            days_observed=int(row["days_observed"]),
+            baseline_price_lkr=_opt_float(row["baseline_price_lkr"]),
+            baseline_q25_lkr=_opt_float(row["baseline_q25_lkr"]),
+            baseline_q75_lkr=_opt_float(row["baseline_q75_lkr"]),
+            prior_years_count=int(row["prior_years_count"]),
+            ratio_to_baseline=_opt_float(row["ratio_to_baseline"]),
+            status=str(row["status"]),
+        )
+        for _, row in baseline_df.iterrows()
+    ]

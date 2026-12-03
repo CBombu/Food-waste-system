@@ -329,6 +329,28 @@ Store owners and staff cannot read raw SQLite tables or JSON APIs during a busy 
 2. **Q: Why does the dashboard show a `SIMULATED DATA` banner at the top and a benchmark note in the weekly report?**
    **A:** Because no physical load cells are installed in a store yet. Labelling everything `SIMULATED` and clearly separating the proposal's `Rs. 216,000/month` Sri Lankan benchmark from our prototype data keeps our academic reporting 100% honest.
 
+---
+
+## Step 15 (Component B): Weekly Price Series & Past-Only Seasonal Baseline
+
+### What we did
+- Created `backend/crop_advisory/__init__.py` and `backend/crop_advisory/baseline.py` on the `component-b-crop-advisory` branch.
+- Aggregated daily prices from `data/processed/vegetables_srilanka.csv` into Monday-anchored weekly medians (`25,420` weekly rows across all 15 vegetables, 2 markets, 2 price types).
+- Built `compute_past_only_baseline(...)` so each week's multi-year seasonal normal price (median, Q25, Q75, and `ratio_to_baseline`) uses **only strictly prior calendar years** (`iso_year < target_year`) within a `+/- 1 week` seasonal window—never future years.
+- Added `GET /advisory/baseline` to `backend/app.py` (and `WeeklyBaselinePoint` to `backend/schemas.py`).
+- Created `tests/test_baseline.py` (testing hand-calculated medians, zero future leakage, real CSV smoke test, and API endpoint) and ran `pytest -v`.
+
+### Why we did it
+Vegetable prices in Sri Lanka rise and fall naturally with the Maha and Yala seasons, so a Rs. 200/kg price might be normal in June yet unusually expensive in April. Computing "what is normal for this week of the year" using *only past years* avoids cheating with future data and prepares the baseline for Step 16's scarcity score.
+
+### Questions someone might ask me (with simple answers)
+1. **Q: Why must the seasonal baseline use ONLY past years (`iso_year < target_year`)?**
+   **A:** If a 2023 prediction peeked at 2024 or 2025 prices, that would be "data leakage" (cheating on the exam!). Using strictly prior years guarantees our historical backtest in Step 20 is fair and realistic.
+
+2. **Q: Why did we use the median instead of the mean for weekly prices and baselines?**
+   **A:** The median is resistant to occasional extreme one-day typos (like the suspected `2017-10-02` low values) and sudden short spikes, giving a steadier picture of the typical price for that week.
+
+
 
 
 

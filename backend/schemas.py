@@ -164,3 +164,22 @@ class WeeklyWastageReport(BaseModel):
     aggregated_products: list[AggregatedProductSummary]
     benchmark_note: str
 
+
+class WeeklyBaselinePoint(BaseModel):
+    """One week of vegetable price vs. its past-only multi-year seasonal baseline."""
+
+    item: str
+    market: str
+    type: str
+    week_start: str
+    iso_year: int
+    week_of_year: int
+    weekly_price_lkr: float
+    days_observed: int
+    baseline_price_lkr: float | None
+    baseline_q25_lkr: float | None
+    baseline_q75_lkr: float | None
+    prior_years_count: int
+    ratio_to_baseline: float | None
+    status: str
+
