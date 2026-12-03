@@ -23,7 +23,7 @@ flowchart LR
     end
 
     subgraph L3["Layer 3: Action & Evaluation"]
-        DASH["React Web Dashboard (Stock, Alerts, SIMULATED Banner)"]
+        DASH["React Web Dashboard (Owner Sign-In, Stock, Alerts, SIMULATED Banner)"]
         ADV["Advisory View, Mock SMS & Printable Bulletin"]
         EVAL["Pytest Suite & Historical Backtest"]
     end
@@ -129,6 +129,14 @@ erDiagram
         text planted_crop
         real actual_yield_kg
     }
+    OWNER_ACCOUNTS {
+        int id PK
+        text username UK
+        text full_name
+        text password_hash
+        text role
+        int is_simulated
+    }
 ```
 
 ---
@@ -162,4 +170,4 @@ For this local software prototype, data is stored in **SQLite** (`data/food_wast
 - **Why SQLAlchemy instead of raw `sqlite3` SQL:**
   1. **Easy migration to PostgreSQL later:** The research proposal (Section 5.3, Table 7) targets PostgreSQL for production cloud deployment. With SQLAlchemy, switching from SQLite to PostgreSQL requires changing the `DATABASE_URL` environment variable and adding a PostgreSQL driver (e.g., `psycopg`)—the Python table models and queries stay intact.
   2. **Built-in safety & constraints:** SQLAlchemy enforces types, foreign-key relationships, unique constraints (`(sensor_id, timestamp)`), and check constraints (`weight_g >= 0`) consistently across backends.
-  3. **Clean FastAPI integration:** `get_db()` provides clean per-request database sessions for our Step 8 API endpoints.
+  3. **Clean FastAPI integration & owner auth:** `get_db()` provides per-request SQLAlchemy sessions across all endpoints, while `backend/auth.py` enforces salted `scrypt` password verification (`hashlib.scrypt` + `hmac.compare_digest`) and signed bearer tokens (`require_owner`) for store owner sessions (`OwnerLoginView.jsx`).

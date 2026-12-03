@@ -494,6 +494,23 @@ Testing on real historical data tells us whether our scarcity score actually bea
 2. **Q: Why does `verify_password` use `hmac.compare_digest` instead of `==`?**
    **A:** A normal `==` comparison stops early at the first mismatched letter, which can leak timing clues; `compare_digest` checks the whole string in constant time so attackers cannot guess hashes letter by letter.
 
+---
+
+### Step 23: Complete Project Documentation Suite
+
+**What we did:**
+- Updated `docs/REQUIREMENTS.md`, `docs/DESIGN.md`, `docs/TEST_REPORT.md` (adding all 43 passing tests across 14 files), and `docs/EVALUATION.md` (confirming A -> B signal isolation) using only verified facts and outputs in the repository.
+- Created `docs/USER_GUIDE.md`, `docs/TRAINING_GUIDE.md` (covering Store Owner, Retail Staff, and Farmer/Extension training), `docs/HARDWARE_PLAN.md` (ESP32, load cell, HX711, GSM marked `NOT YET BUILT`), and `docs/FINAL_REPORT.md` with a full requirement-to-test traceability matrix.
+
+**Why:**
+- Clear, honest documentation proves every requirement maps cleanly to working code and passing tests while strictly separating what is implemented in software (`[Prototype]`) from physical hardware and field trials (`[Future Work]`).
+
+**2 Beginner Q&As:**
+1. **Q: What is a traceability table in `docs/FINAL_REPORT.md`, and why do reviewers look for it?**
+   **A:** It is a checklist connecting every goal from the project proposal to the exact Python/React code that implements it and the exact `pytest` test proving it works, showing nothing was missed or made up.
+2. **Q: Why is `docs/HARDWARE_PLAN.md` marked `NOT YET BUILT` even though the API accepts sensor readings?**
+   **A:** Because our current readings come from a Python simulator rather than physical load-cell wiring; keeping hardware clearly marked as future work prevents mistaking a software prototype for a physical field device.
+
 
 
 

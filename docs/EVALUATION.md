@@ -1,7 +1,7 @@
 # Component B Evaluation — Historical Backtest (`docs/EVALUATION.md`)
 
 - **Date:** `2026-12-03`
-- **Branch:** `component-b-crop-advisory`
+- **Branch:** `main` (merged from `component-b-crop-advisory`)
 - **Script:** `backend/crop_advisory/backtest.py`
 - **Command:** `.\.venv\Scripts\python.exe -m backend.crop_advisory.backtest`
 - **Dataset:** Real Sri Lanka wholesale prices (`data/processed/vegetables_srilanka.csv`, `Wholesale`, `Dambulla` & `Pettah`, `2016-08-01` to `2026-06-12`; **zero `SIMULATED` data used**).
@@ -58,3 +58,10 @@ Defined **before** running the backtest:
 | Tomato | 785 | 456 | 454 | 0.6278 | 0.6250 | 0.5137 | 418 | 0.6651 | 0.6096 | 0.4255 |
 
 *(Notes: `FAR` = False Alarm Rate. `Big Onion (Local)` has fewer evaluated weeks (`162`) because it is seasonal with many missing weeks in the raw dataset. Future improvement: inflation-adjusting nominal LKR prices or evaluating against a rolling 3-year seasonal baseline rather than all years since 2016 should reduce inflation bias.)*
+
+---
+
+## 4. Component A -> Component B Signal Isolation Check
+
+- Although live recommendations (`GET /advisory/scarcity`, `GET /advisory/farmers/{farmer_id}/recommendations`) optionally incorporate the anonymised `SIMULATED` retail depletion signal from Component A (`backend/crop_advisory/demand_signal.py`), `backend/crop_advisory/backtest.py` **never** imports `demand_signal` or reads simulated retail readings (`verified in tests/test_integration_signal.py::test_backtest_module_strictly_excludes_simulated_demand_signal`).
+- Therefore, all metrics reported in Sections 2 and 3 remain pure historical measurements on real Sri Lankan price data.

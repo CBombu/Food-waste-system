@@ -1,9 +1,9 @@
-# Component A Test Report (`pytest`)
+# System Test Report (`pytest` & Frontend Build)
 
-- **Date:** `2026-12-03`
-- **Branch:** `component-a-shelf-monitoring`
+- **Component A Milestone Date:** `2026-12-03` (`component-a-shelf-monitoring`)
+- **Full-System Milestone Date:** `2026-12-03` (`main`, commit `97f4b8d`)
 - **Command:** `.\.venv\Scripts\pytest.exe -v`
-- **Environment:** Windows, Python `3.11.9`, `pytest 9.2.0` (all sensor data `SIMULATED`; isolated temporary SQLite databases per test)
+- **Environment:** Windows 11, Python `3.11.9`, `pytest 9.2.0`, Node `v22.14.0` (all sensor/farmer/owner data `SIMULATED`; isolated temporary SQLite databases per test; real `data/processed/vegetables_srilanka.csv` used read-only where noted)
 
 ---
 
@@ -22,7 +22,34 @@
 
 ## 2. Final Run Verbatim Output (`22 passed, 1 warning`)
 
-```text
+```
+
+---
+
+## 3. Full-System Verification Run (`43 passed, 1 warning` on `main`)
+
+After completing Component A, Component B, anonymised A -> B signal integration, and hashed-password owner login on `main`, the complete test suite across all 14 test files passed:
+
+- **Backend `pytest` suite (`.\.venv\Scripts\pytest.exe -v`):** **`43 passed, 1 warning in 80.38s (0:01:20)`**
+- **Frontend Vite production build (`Set-Location frontend; npm run build`):** **`31 modules transformed`, built in `10.26s`**
+
+| Test File | Tests | What It Verifies |
+|---|---:|---|
+| `tests/test_alerts.py` | 4 | Insufficient-data guard, reorder inside lead time, spoilage threshold alerts, `/analytics/alerts/evaluate` |
+| `tests/test_api.py` | 4 | `/health`, `/products`, `/readings` valid ingestion & 422/404/409 validation rejections |
+| `tests/test_auth.py` | 2 | Salted `scrypt` password hashing (never plaintext), `401` on invalid/missing auth, `/auth/login`, `/auth/me`, `/owner/summary`, `/auth/register` |
+| `tests/test_backtest.py` | 2 | Exact classification metrics & leak-free walk-forward backtest on multi-year series |
+| `tests/test_baseline.py` | 4 | Real CSV smoke check, weekly median aggregation, past-only baseline, zero future leakage, `/advisory/baseline` |
+| `tests/test_crop_calendar.py` | 3 | Official `doa.gov.lk` source domain check, district/month DOA viability filter order, `/advisory/viable-crops` |
+| `tests/test_database.py` | 2 | Idempotent seeding and SQLite `CheckConstraint` / `UniqueConstraint` enforcement |
+| `tests/test_depletion.py` | 4 | Overnight gap (`> 2h`) ignoring, insufficient-data handling, restock exclusion, `/analytics/stock` |
+| `tests/test_integration_signal.py` | 3 | Strip store/shelf/sensor IDs (`SIMULATED` label), live scarcity boost, and strict exclusion of demand signals from `backtest.py` |
+| `tests/test_matching.py` | 2 | Ranked 2–3 non-mandatory farmer crop suggestions, rotation bonus, mock SMS text, `/advisory/farmers` |
+| `tests/test_outcomes.py` | 2 | Planting outcome creation/listing (`POST/GET /advisory/outcomes`) and bad-input rejection |
+| `tests/test_scarcity.py` | 3 | Surging vs. calm scarcity ranking, zero future leakage, `/advisory/scarcity` |
+| `tests/test_scenarios_e2e.py` | 6 | 6 full end-to-end `SIMULATED` scenarios (normal, reorder, restock, spoilage, gaps, bad payloads) |
+| `tests/test_simulator.py` | 2 | 5-minute simulated sensor stream generation and API ingestion/rejection |
+| **Total** | **43** | **All 43 passed (`0` failed)** |text
 ============================= test session starts =============================
 platform win32 -- Python 3.11.9, pytest-9.2.0, pluggy-1.7.0 -- D:\sliit\intern\food-waste-system\.venv\Scripts\python.exe
 cachedir: .pytest_cache
@@ -63,3 +90,30 @@ tests/test_simulator.py::TestSensorSimulator::test_run_simulation_stores_valid_a
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
 ======================= 22 passed, 1 warning in 11.72s ========================
 ```
+
+---
+
+## 3. Full-System Verification Run (`43 passed, 1 warning` on `main`)
+
+After completing Component A, Component B, anonymised A -> B signal integration, and hashed-password owner login on `main`, the complete test suite across all 14 test files passed:
+
+- **Backend `pytest` suite (`.\.venv\Scripts\pytest.exe -v`):** **`43 passed, 1 warning in 80.38s (0:01:20)`**
+- **Frontend Vite production build (`Set-Location frontend; npm run build`):** **`31 modules transformed`, built in `10.26s`**
+
+| Test File | Tests | What It Verifies |
+|---|---:|---|
+| `tests/test_alerts.py` | 4 | Insufficient-data guard, reorder inside lead time, spoilage threshold alerts, `/analytics/alerts/evaluate` |
+| `tests/test_api.py` | 4 | `/health`, `/products`, `/readings` valid ingestion & 422/404/409 validation rejections |
+| `tests/test_auth.py` | 2 | Salted `scrypt` password hashing (never plaintext), `401` on invalid/missing auth, `/auth/login`, `/auth/me`, `/owner/summary`, `/auth/register` |
+| `tests/test_backtest.py` | 2 | Exact classification metrics & leak-free walk-forward backtest on multi-year series |
+| `tests/test_baseline.py` | 4 | Real CSV smoke check, weekly median aggregation, past-only baseline, zero future leakage, `/advisory/baseline` |
+| `tests/test_crop_calendar.py` | 3 | Official `doa.gov.lk` source domain check, district/month DOA viability filter order, `/advisory/viable-crops` |
+| `tests/test_database.py` | 2 | Idempotent seeding and SQLite `CheckConstraint` / `UniqueConstraint` enforcement |
+| `tests/test_depletion.py` | 4 | Overnight gap (`> 2h`) ignoring, insufficient-data handling, restock exclusion, `/analytics/stock` |
+| `tests/test_integration_signal.py` | 3 | Strip store/shelf/sensor IDs (`SIMULATED` label), live scarcity boost, and strict exclusion of demand signals from `backtest.py` |
+| `tests/test_matching.py` | 2 | Ranked 2–3 non-mandatory farmer crop suggestions, rotation bonus, mock SMS text, `/advisory/farmers` |
+| `tests/test_outcomes.py` | 2 | Planting outcome creation/listing (`POST/GET /advisory/outcomes`) and bad-input rejection |
+| `tests/test_scarcity.py` | 3 | Surging vs. calm scarcity ranking, zero future leakage, `/advisory/scarcity` |
+| `tests/test_scenarios_e2e.py` | 6 | 6 full end-to-end `SIMULATED` scenarios (normal, reorder, restock, spoilage, gaps, bad payloads) |
+| `tests/test_simulator.py` | 2 | 5-minute simulated sensor stream generation and API ingestion/rejection |
+| **Total** | **43** | **All 43 passed (`0` failed)** |
