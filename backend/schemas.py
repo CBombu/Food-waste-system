@@ -85,3 +85,29 @@ class ReadingRead(BaseModel):
     is_simulated: int
     created_at: str
     model_config = ConfigDict(from_attributes=True)
+
+
+class SensorStockStatus(BaseModel):
+    """Live stock count, depletion rate, and stock-out projection for a sensor."""
+
+    sensor_id: str
+    store_name: str
+    aisle_name: str
+    shelf_code: str
+    qr_rfid_tag: str
+    product_id: int
+    product_name: str
+    category: str
+    unit_weight_g: float
+    latest_timestamp: str | None
+    latest_weight_g: float | None
+    estimated_units: float | None
+    depletion_rate_g_per_hr: float | None
+    depletion_rate_units_per_hr: float | None
+    hours_until_stockout: float | None
+    projected_stockout_at: str | None
+    restock_intervals_ignored: int
+    depleting_intervals_used: int
+    status: str
+    is_simulated: int
+

@@ -236,6 +236,30 @@ We do not have physical ESP32 microcontrollers or load-cell scales yet, and wait
 2. **Q: Why include a `bad_values` scenario in the simulator?**
    **A:** Real hardware sensors occasionally drop fields, send `-50 g` from calibration glitches, or resend old timestamps when Wi-Fi reconnects. Testing bad values ensures our FastAPI validation catches them before they reach the database.
 
+---
+
+## Step 10 (Component A): Depletion Rate & Projected Stock-Out Time
+
+### What we did
+- Created `backend/depletion.py` (`compute_depletion_metrics`) to calculate:
+  - Estimated stock count (`latest_weight_g / unit_weight_g`)
+  - Depletion rate (`g/hr` and `units/hr`) while ignoring upward restock jumps (`w_curr > w_prev`)
+  - Projected stock-out time (`latest_weight_g / depletion_rate_g_per_hr` added to latest timestamp)
+  - `"insufficient data"` when there are fewer than 2 depleting intervals or when depletion rate is `0`.
+- Added `SensorStockStatus` to `backend/schemas.py` and endpoints `GET /analytics/stock` and `GET /sensors/{sensor_id}/status` to `backend/app.py`.
+- Created `tests/test_depletion.py` with a hand-calculated restock example (`1000g -> 800g -> 1800g restock -> 1600g` => `200 g/hr`, `8.0 hours` to stock-out) and edge cases, and ran all 11 tests (`Ran 11 tests in 3.844s — OK`).
+
+### Why we did it
+Knowing only the current weight is not enough—a shelf with `1,600 g` left could last 2 days if nobody is buying, or run out in 8 hours if customers are buying fast. Ignoring restock intervals prevents refilling a tray from looking like "negative sales", and returning `"insufficient data"` prevents wild guesses from just 1 reading.
+
+### Questions someone might ask me (with simple answers)
+1. **Q: Why do we ignore intervals where weight goes UP (`w_curr > w_prev`)?**
+   **A:** When staff refill a shelf, the tray weight jumps up (for example `+4,000 g`). If we included that jump in our average sales rate, it would look like customers put vegetables back on the shelf and mess up our stock-out prediction.
+
+2. **Q: Why return `"insufficient data"` instead of `0` when there is only 1 reading or flat weight?**
+   **A:** With only 1 reading you cannot know how fast items are selling, and if depletion is `0 g/hr` dividing remaining weight by `0` is impossible (`division by zero`). Showing `"insufficient data"` is honest and safe.
+
+
 
 
 

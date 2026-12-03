@@ -8,8 +8,16 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
+from backend.depletion import compute_depletion_metrics
 from backend.models import Product, Reading, Sensor
-from backend.schemas import ProductCreate, ProductRead, ReadingCreate, ReadingRead, SensorRead
+from backend.schemas import (
+    ProductCreate,
+    ProductRead,
+    ReadingCreate,
+    ReadingRead,
+    SensorRead,
+    SensorStockStatus,
+)
 from backend.seed_db import init_db
 
 
@@ -109,3 +117,58 @@ def ingest_reading(payload: ReadingCreate, db: Session = Depends(get_db)) -> Rea
 
     db.refresh(reading)
     return reading
+
+
+def _build_sensor_stock_status(sensor: Sensor, db: Session) -> SensorStockStatus:
+    """Compute depletion metrics for a registered sensor using its stored readings."""
+    rows = (
+        db.query(Reading.timestamp, Reading.weight_g)
+        .filter(Reading.sensor_id == sensor.sensor_id)
+        .order_by(Reading.timestamp.asc())
+        .all()
+    )
+    metrics = compute_depletion_metrics(
+        readings=[(row[0], row[1]) for row in rows],
+        unit_weight_g=sensor.product.unit_weight_g,
+    )
+    return SensorStockStatus(
+        sensor_id=sensor.sensor_id,
+        store_name=sensor.shelf.aisle.store.name,
+        aisle_name=sensor.shelf.aisle.name,
+        shelf_code=sensor.shelf.code,
+        qr_rfid_tag=sensor.shelf.qr_rfid_tag,
+        product_id=sensor.product.id,
+        product_name=sensor.product.name,
+        category=sensor.product.category,
+        unit_weight_g=sensor.product.unit_weight_g,
+        latest_timestamp=metrics.latest_timestamp,
+        latest_weight_g=metrics.latest_weight_g,
+        estimated_units=metrics.estimated_units,
+        depletion_rate_g_per_hr=metrics.depletion_rate_g_per_hr,
+        depletion_rate_units_per_hr=metrics.depletion_rate_units_per_hr,
+        hours_until_stockout=metrics.hours_until_stockout,
+        projected_stockout_at=metrics.projected_stockout_at,
+        restock_intervals_ignored=metrics.restock_intervals_ignored,
+        depleting_intervals_used=metrics.depleting_intervals_used,
+        status=metrics.status,
+        is_simulated=sensor.is_simulated,
+    )
+
+
+@app.get("/analytics/stock", response_model=list[SensorStockStatus])
+def get_all_stock_status(db: Session = Depends(get_db)) -> list[SensorStockStatus]:
+    """Return live stock count, depletion rate, and stock-out time for every sensor."""
+    sensors = db.query(Sensor).order_by(Sensor.sensor_id).all()
+    return [_build_sensor_stock_status(sensor, db) for sensor in sensors]
+
+
+@app.get("/sensors/{sensor_id}/status", response_model=SensorStockStatus)
+def get_sensor_stock_status(sensor_id: str, db: Session = Depends(get_db)) -> SensorStockStatus:
+    """Return live stock count, depletion rate, and stock-out time for one sensor."""
+    sensor = db.query(Sensor).filter(Sensor.sensor_id == sensor_id).first()
+    if sensor is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Sensor '{sensor_id}' is not registered",
+        )
+    return _build_sensor_stock_status(sensor, db)
