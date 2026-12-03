@@ -91,5 +91,25 @@ Before using real-world numbers in a research or software project, we must keep 
 2. **Q: Why are we spot-checking 10 random rows against the Central Bank of Sri Lanka reports?**
    **A:** Even well-made datasets can have typos or copy errors. Checking 10 random dates across different years against the original CBSL reports gives us confidence that the numbers match reality before we build our crop advisory model on top of them.
 
+---
+
+## Day 1 — Step 5: Convert the `.rda` Dataset to CSV
+
+### What we did
+- Created a small Python script `backend/convert_prices.py`.
+- Used `pyreadr` to read `data/raw/vegetablesSriLanka/data/vegetables.srilanka.rda` and `pandas` (`df.to_csv(..., index=False)`) to save it as `data/processed/vegetables_srilanka.csv`.
+- Kept the original `.rda` file in `data/raw/` untouched.
+
+### Why we did it
+`.rda` is a special format made for the R programming language, so Excel, VS Code, and most Python tools cannot open it directly. Converting it into a `.csv` (Comma-Separated Values) file turns it into a universal plain-text table that Python, pandas, and spreadsheet apps can read easily.
+
+### Questions someone might ask me (with simple answers)
+1. **Q: Why did we pass `index=False` when saving the CSV?**
+   **A:** By default, `pandas` adds an extra column of row numbers (`0, 1, 2, ...`) at the start of the CSV. Passing `index=False` avoids adding that extra unwanted column so our CSV keeps the exact 5 original columns (`Date`, `Item`, `Type`, `Market`, `Price`).
+
+2. **Q: Why didn't we save the new CSV file inside `data/raw/`?**
+   **A:** Because `data/raw/` is strictly for original, untouched files from outside sources. Any file our own code creates or converts goes into `data/processed/` so we always know which files are original and which ones we generated.
+
+
 
 
