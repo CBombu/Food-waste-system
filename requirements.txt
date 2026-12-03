@@ -11,4 +11,6 @@ pillow==13.0.0
 pyparsing==3.3.3
 pyreadr==0.5.9
 python-dateutil==4.0.0
+SQLAlchemy==2.1.9
+typing_extensions==4.16.0
 tzdata==2026.6

@@ -168,6 +168,29 @@ Before building houses or writing application code, builders draw blueprints. Wr
 2. **Q: In Component B's design, why does the Natural-Cycle Constraint Filter run *after* the Scarcity Forecast Engine instead of before?**
    **A:** First we look at prices and demand to learn *what the market needs* in 4–8 weeks, and *then* we filter that list to crops that can actually grow in the farmer's district and season (`Maha` or `Yala`). Running it in that order keeps market signals separate from farming rules and matches Section 5.2–5.3 of the proposal.
 
+---
+
+## Step 7 (Component A): SQLite Database via SQLAlchemy
+
+### What we did
+- Switched to the `component-a-shelf-monitoring` branch and fast-forward merged `main` into it.
+- Installed `SQLAlchemy` (`2.1.9`) in `.venv` and updated `requirements.txt`.
+- Documented the SQLite + SQLAlchemy choice in `docs/DESIGN.md`.
+- Created `backend/database.py` (engine, session factory, `PRAGMA foreign_keys=ON`, and `DATABASE_URL` env override) and `backend/models.py` (`Store`, `Aisle`, `Shelf`, `Product`, `Sensor`, `Reading` with uniqueness and non-negative weight checks).
+- Created `backend/seed_db.py` to create the tables in `data/food_waste.db` and insert 1 store, 2 aisles, 4 shelves, 4 `SIMULATED` products (`Carrot`, `Beans`, `Tomato`, `Banana`), 4 `SIMULATED` sensors, and 4 initial `SIMULATED` readings.
+- Created and ran `tests/test_database.py` to verify idempotent seeding and database constraints.
+
+### Why we did it
+Think of SQLite as a single-file filing cabinet on our laptop, and SQLAlchemy as a translator that speaks to that filing cabinet for us. Using SQLAlchemy keeps our local prototype simple with SQLite today, while letting us switch to PostgreSQL later just by changing `DATABASE_URL`—without rewriting our tables or queries.
+
+### Questions someone might ask me (with simple answers)
+1. **Q: Why use SQLAlchemy instead of writing raw `sqlite3` SQL commands everywhere?**
+   **A:** Raw `sqlite3` SQL only works for SQLite and mixes SQL strings into Python code. SQLAlchemy lets us define tables as clean Python classes and switch to PostgreSQL in the future just by changing one connection string (`DATABASE_URL`).
+
+2. **Q: Why is `data/food_waste.db` ignored by Git (`*.db` in `.gitignore`)?**
+   **A:** Database `.db` files change every time we run tests or sensor simulations and contain binary data. Instead of saving the database file in Git, we save the Python code (`models.py` and `seed_db.py`) so anyone can rebuild a clean database anytime.
+
+
 
 
 

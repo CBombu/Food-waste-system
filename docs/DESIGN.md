@@ -151,3 +151,15 @@ flowchart TD
     B --> BT["Historical Backtest (Excludes SIMULATED Demand)"]
     S --> BT
 ```
+
+---
+
+## 4. Database Access Choice: SQLite via SQLAlchemy (`[Prototype]`)
+
+For this local software prototype, data is stored in **SQLite** (`data/food_waste.db`) and accessed exclusively through **SQLAlchemy ORM** (`backend/database.py`, `backend/models.py`):
+
+- **Why SQLite for the prototype:** Zero server setup on Windows, stores everything in one portable local file (excluded from Git via `.gitignore`), and keeps evaluation/testing fast and self-contained.
+- **Why SQLAlchemy instead of raw `sqlite3` SQL:**
+  1. **Easy migration to PostgreSQL later:** The research proposal (Section 5.3, Table 7) targets PostgreSQL for production cloud deployment. With SQLAlchemy, switching from SQLite to PostgreSQL requires changing the `DATABASE_URL` environment variable and adding a PostgreSQL driver (e.g., `psycopg`)—the Python table models and queries stay intact.
+  2. **Built-in safety & constraints:** SQLAlchemy enforces types, foreign-key relationships, unique constraints (`(sensor_id, timestamp)`), and check constraints (`weight_g >= 0`) consistently across backends.
+  3. **Clean FastAPI integration:** `get_db()` provides clean per-request database sessions for our Step 8 API endpoints.
