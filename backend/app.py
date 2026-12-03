@@ -19,7 +19,7 @@ from backend.crop_advisory.matching import rank_crops_for_farmer
 from backend.crop_advisory.scarcity import compute_scarcity_ranking
 from backend.database import get_db
 from backend.depletion import compute_depletion_metrics
-from backend.models import Alert, FarmerProfile, Product, Reading, Sensor
+from backend.models import Alert, FarmerProfile, PlantingOutcome, Product, Reading, Sensor
 from backend.schemas import (
     AggregatedProductSummary,
     AlertEvaluateRequest,
@@ -28,6 +28,8 @@ from backend.schemas import (
     FarmerProfileRead,
     FarmerRecommendationRead,
     FilteredCropItem,
+    PlantingOutcomeCreate,
+    PlantingOutcomeRead,
     ProductCreate,
     ProductRead,
     ReadingCreate,
@@ -518,3 +520,35 @@ def get_farmer_recommendations(
             for r in recs
         ],
     )
+
+
+@app.get("/advisory/outcomes", response_model=list[PlantingOutcomeRead])
+def list_planting_outcomes(
+    farmer_id: int | None = Query(default=None),
+    limit: int = Query(default=100, ge=1, le=500),
+    db: Session = Depends(get_db),
+) -> list[PlantingOutcome]:
+    """List logged planting outcomes, optionally filtered by farmer_id."""
+    query = db.query(PlantingOutcome)
+    if farmer_id is not None:
+        query = query.filter(PlantingOutcome.farmer_id == farmer_id)
+    return query.order_by(PlantingOutcome.id.desc()).limit(limit).all()
+
+
+@app.post("/advisory/outcomes", response_model=PlantingOutcomeRead, status_code=status.HTTP_201_CREATED)
+def log_planting_outcome(
+    payload: PlantingOutcomeCreate,
+    db: Session = Depends(get_db),
+) -> PlantingOutcome:
+    """Record a farmer's actual planted crop and optional harvest yield."""
+    farmer = db.query(FarmerProfile).filter(FarmerProfile.id == payload.farmer_id).first()
+    if farmer is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Farmer '{payload.farmer_id}' not found",
+        )
+    outcome = PlantingOutcome(**payload.model_dump())
+    db.add(outcome)
+    db.commit()
+    db.refresh(outcome)
+    return outcome

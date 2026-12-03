@@ -252,3 +252,30 @@ class FarmerAdvisoryResponse(BaseModel):
     target_month: int
     recommendations: list[FarmerRecommendationRead]
 
+
+class PlantingOutcomeCreate(BaseModel):
+    """Payload to log what a farmer actually planted and harvested."""
+
+    farmer_id: int
+    planted_crop: str = Field(..., min_length=1, max_length=120)
+    planted_date: str = Field(..., min_length=4, max_length=40)
+    actual_yield_kg: float | None = Field(default=None, ge=0)
+    notes: str | None = Field(default=None, max_length=400)
+    advisory_id: int | None = None
+    is_simulated: int = Field(default=1, ge=0, le=1)
+
+    @field_validator("planted_crop", "planted_date")
+    @classmethod
+    def _strip_required(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("must not be blank")
+        return cleaned
+
+
+class PlantingOutcomeRead(PlantingOutcomeCreate):
+    """Logged planting outcome returned by the API."""
+
+    id: int
+    model_config = ConfigDict(from_attributes=True)
+

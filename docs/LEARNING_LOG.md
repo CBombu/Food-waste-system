@@ -414,6 +414,27 @@ Even among crops that can grow in a district, a rainfed 2.5-acre farm in Anuradh
 2. **Q: Why are the farmer profiles labelled `SIMULATED` and suggestions marked `non_mandatory = True`?**
    **A:** We have not enrolled real pilot farmers yet, so every farmer record in the prototype is `SIMULATED` for honesty. And per our proposal, advisories are data-informed options—the farmer always keeps full authority over what to plant.
 
+---
+
+## Step 19 (Component B): Crop Advisory Web Page, Mock SMS & Outcome Form
+
+### What we did
+- Added `POST /advisory/outcomes` and `GET /advisory/outcomes` to `backend/app.py` (with `PlantingOutcomeCreate` and `PlantingOutcomeRead` in `backend/schemas.py`) so farmers/extension officers can log what was planted and actual harvest yield (`actual_yield_kg`).
+- Created `frontend/src/components/CropAdvisoryView.jsx` and added a top tab bar in `frontend/src/App.jsx` (`Shelf Monitoring (A)` | `Crop Advisory (B)`), plus print-friendly `@media print` CSS in `frontend/src/styles.css`.
+- Built into the Advisory view: district & farmer (`SIMULATED`) filter, planting month & market selectors, **Cooperative Planting Bulletin** with 2–3 non-mandatory recommendations, HARTI 6666-style Mock SMS preview, official `doa.gov.lk` links, a **Print Cooperative Bulletin** button, DOA Natural-Cycle Filter table, and the **Log Planting Outcome** form.
+- Created `tests/test_outcomes.py`, verified `npm run build` (`vite build` in `1.73s`), and ran `pytest -v`.
+
+### Why we did it
+Farmers and cooperative collection centres need information in formats they can actually use—a quick SMS summary, a clean printed notice for a cooperative noticeboard, and a way to record what farmers chose to plant and harvest so the advisory improves over future seasons.
+
+### Questions someone might ask me (with simple answers)
+1. **Q: Why does the Advisory page include both a Mock SMS box and a Printable Cooperative Bulletin?**
+   **A:** Not every farmer checks a web app daily. As planned in Section 5.2 of the proposal, our advisory supports low-bandwidth SMS-style alerts and printed bulletins for cooperative collection centres alongside the web dashboard.
+
+2. **Q: What is the purpose of the "Log Planting Outcome" form?**
+   **A:** Recording what crop a farmer actually planted and how much they harvested closes the feedback loop, so future seasons can measure engagement and refine the seasonal baseline.
+
+
 
 
 

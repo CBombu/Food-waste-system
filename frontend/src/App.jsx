@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertIcon } from "./components/AlertIcon.jsx";
+import { CropAdvisoryView } from "./components/CropAdvisoryView.jsx";
 import { DepletionChart } from "./components/DepletionChart.jsx";
 
 const API_BASE = import.meta.env.VITE_API_BASE || "http://127.0.0.1:8000";
@@ -21,6 +22,7 @@ function parseMockSms(payloadText) {
 }
 
 export default function App() {
+  const [activeTab, setActiveTab] = useState("shelf");
   const [stockList, setStockList] = useState([]);
   const [alerts, setAlerts] = useState([]);
   const [report, setReport] = useState(null);
@@ -128,35 +130,58 @@ export default function App() {
 
   return (
     <div>
-      <div className="sim-banner" role="status">
+      <div className="sim-banner no-print" role="status">
         <span className="sim-pill">SIMULATED DATA</span>
         <span>
-          Software prototype mode: all shelf weights, stock counts, and alerts come from simulated
-          ESP32 sensor streams (no physical hardware connected yet).
+          Software prototype mode: sensor streams and farmer profiles are SIMULATED; wholesale
+          prices and DOA crop calendars are real datasets.
         </span>
       </div>
 
       <div className="container">
-        <header className="header">
+        <header className="header no-print">
           <div>
-            <h1>Smart Food Wastage — Shelf Monitoring Dashboard</h1>
+            <h1>Smart Food Wastage Management Platform</h1>
             <p className="subtitle">
-              Component A prototype: Store &gt; Aisle &gt; Shelf live stock, depletion curves, and
-              human-approved alerts
+              Component A (Shelf Monitoring) &amp; Component B (Predictive Crop Advisory)
             </p>
           </div>
           <div className="header-actions">
-            <span className="last-updated">Last updated: {lastUpdated || "Loading..."}</span>
-            <button className="btn-secondary" onClick={fetchDashboard} disabled={loading}>
-              {loading ? "Refreshing..." : "Refresh"}
-            </button>
-            <button className="btn-primary" onClick={handleEvaluateAlerts} disabled={loading}>
-              Evaluate Alerts
-            </button>
+            <div className="tab-bar" role="tablist">
+              <button
+                type="button"
+                className={activeTab === "shelf" ? "btn-primary" : "btn-secondary"}
+                onClick={() => setActiveTab("shelf")}
+              >
+                Shelf Monitoring (A)
+              </button>
+              <button
+                type="button"
+                className={activeTab === "advisory" ? "btn-primary" : "btn-secondary"}
+                onClick={() => setActiveTab("advisory")}
+              >
+                Crop Advisory (B)
+              </button>
+            </div>
+            {activeTab === "shelf" && (
+              <>
+                <span className="last-updated">Last updated: {lastUpdated || "Loading..."}</span>
+                <button className="btn-secondary" onClick={fetchDashboard} disabled={loading}>
+                  {loading ? "Refreshing..." : "Refresh"}
+                </button>
+                <button className="btn-primary" onClick={handleEvaluateAlerts} disabled={loading}>
+                  Evaluate Alerts
+                </button>
+              </>
+            )}
           </div>
         </header>
 
-        {errorMsg && <div className="error-box">{errorMsg}</div>}
+        {activeTab === "advisory" ? (
+          <CropAdvisoryView apiBase={API_BASE} />
+        ) : (
+          <>
+            {errorMsg && <div className="error-box">{errorMsg}</div>}
 
         <section className="kpi-grid">
           <div className="kpi-card">
@@ -398,6 +423,8 @@ export default function App() {
             <p className="subtitle">Waiting for report data from backend...</p>
           )}
         </section>
+          </>
+        )}
       </div>
     </div>
   );
