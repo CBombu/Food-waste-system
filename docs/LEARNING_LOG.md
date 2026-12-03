@@ -146,7 +146,28 @@ Real-world datasets often have stale documentation numbers, `0.00` placeholders,
    **A:** We never edit `data/raw/` because it is our untouched original evidence. Instead, we clean `0.00` into `NaN` inside `data/processed/vegetables_srilanka.csv` and write down that rule in `docs/DATA_QUALITY.md` so everything stays repeatable and honest.
 
 2. **Q: Are high price spikes like `2,100` LKR/kg for Carrot data errors that we should remove?**
-   **A:** No! The January 2024 carrot spike is a real weather-driven scarcity event documented in our research proposal. Removing real scarcity spikes would blind our Component B scarcity forecast engine to the exact problem it needs to detect.
+   **A:** They are statistically unusually high values (IQR outliers), not yet confirmed as either scarcity events or errors. We keep them documented in `docs/DATA_QUALITY.md` rather than silently deleting them, and verify important spikes against CBSL Daily Price Reports before trusting them in Component B.
+
+---
+
+## Step 6 (PROMPT_GUIDE.md): Requirements, Data Dictionary, and Design
+
+### What we did
+- Fixed `docs/DATA_QUALITY.md` so IQR outliers are clearly described as unusually high values (not confirmed scarcity events) and the `2017-10-02` Pettah Retail prices are clearly marked as suspected errors, not yet verified.
+- Created `docs/REQUIREMENTS.md` with numbered Functional Requirements (`FR-01` to `FR-24`) and Non-Functional Requirements (`NFR-01` to `NFR-07`) covering all proposal objectives, each tagged `[Prototype]` or `[Future Work]`.
+- Created `docs/DATA_DICTIONARY.md` defining every column/table for the real vegetable price CSV, Component A's SQLite shelf-monitoring schema, and Component B's crop-advisory schema.
+- Created `docs/DESIGN.md` with three Mermaid diagrams: the 3-layer system architecture, the SQLite Entity-Relationship Diagram, and Component B's scarcity-then-season-filter pipeline.
+
+### Why we did it
+Before building houses or writing application code, builders draw blueprints. Writing down exact requirements (`[Prototype]` vs. `[Future Work]`), table columns, and architecture diagrams stops us from forgetting proposal goals, keeps Component A and B fitting together cleanly, and prevents simulated data from mixing into real historical tests.
+
+### Questions someone might ask me (with simple answers)
+1. **Q: Why do we tag requirements as `[Prototype]` vs. `[Future Work]`?**
+   **A:** Because we don't have physical ESP32 hardware, load cells, or a live 8-week supermarket trial yet. Tagging them clearly keeps our software prototype honest—we build and test all the software brains now while clearly marking physical hardware and field trials as future work.
+
+2. **Q: In Component B's design, why does the Natural-Cycle Constraint Filter run *after* the Scarcity Forecast Engine instead of before?**
+   **A:** First we look at prices and demand to learn *what the market needs* in 4–8 weeks, and *then* we filter that list to crops that can actually grow in the farmer's district and season (`Maha` or `Yala`). Running it in that order keeps market signals separate from farming rules and matches Section 5.2–5.3 of the proposal.
+
 
 
 

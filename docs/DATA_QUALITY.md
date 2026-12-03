@@ -48,20 +48,20 @@ Using standard Interquartile Range fences (`Q1 - 1.5 * IQR` and `Q3 + 1.5 * IQR`
 | Snake gourd | 8,723 | 405 | 13.00 | 135.0 | 600.0 | 365.00 | 0 | 196 |
 | Tomato | 8,777 | 367 | 7.00 | 130.0 | 950.0 | 445.50 | 0 | 590 |
 
-### B. Suspicious Low-Price Anomaly (`2017-10-02`, Pettah Retail)
-Inspecting the lowest positive prices reveals a single-day reporting anomaly on **`2017-10-02` (Pettah Retail)**:
+### B. Suspected Data-Entry Errors (`2017-10-02`, Pettah Retail — Not Yet Verified)
+Inspecting the lowest positive prices reveals unusually low values concentrated on **`2017-10-02` (Pettah Retail)**. These are **suspected reporting/data-entry errors and have not yet been verified** against the original CBSL Daily Price Report:
 - `Potato (Local)`: `1.94` LKR/kg (Dambulla Retail was `140.00`; Pettah Wholesale was `110.00`)
 - `Potato (Imp)`: `1.96` LKR/kg (Pettah Wholesale was `80.00`)
 - `Big Onion (Local)`: `4.41` LKR/kg (Dambulla Retail was `100.00`; Pettah Wholesale was `85.00`)
 - `Big Onion (Imp)`: `10.53` LKR/kg (Dambulla Retail was `120.00`; Pettah Wholesale was `100.00`)
-- `Red Onion (Local)`: `0.00` LKR/kg on the same date (now marked `NaN` in processed CSV)
+- `Red Onion (Local)`: `0.00` LKR/kg on the same date (marked `NaN` in processed CSV)
 
-Other low values such as `Tomato` at `7.00` (`2018-03-29`, Dambulla Wholesale) and `Pumpkin` at `8.00` (`2018-04-26`, Dambulla Wholesale) reflect wholesale farm-glut lows, though `2017-10-02` Pettah Retail should be flagged/handled when building Component B.
+Other low wholesale observations—such as `Tomato` at `7.00` (`2018-03-29`, Dambulla Wholesale) and `Pumpkin` at `8.00` (`2018-04-26`, Dambulla Wholesale)—have also not yet been verified against CBSL reports. All suspected errors should be checked or flagged before building Component B.
 
-### C. High-Price Spikes (Real Scarcity Signals)
-Across all 15 items, `3,313` observations fall above the item-level IQR upper fence (`Q3 + 1.5 * IQR`). Rather than data errors, the largest spikes correspond to documented seasonal/weather supply shocks (and are the exact scarcity signals Component B aims to predict), for example:
-- **Lime:** peaked at `2,500.0` LKR/kg (Pettah Retail) and `2,300.0` LKR/kg (Pettah Wholesale) on `2025-10-13` (and `2,200.0` across October 2025).
-- **Carrot:** peaked at `2,100.0` LKR/kg (Pettah Retail) and `2,000.0` LKR/kg (Pettah Wholesale) on `2024-01-17`–`2024-01-18` (matching the January 2024 upcountry rainfall supply shock noted in the proposal).
+### C. Unusually High Values (IQR Outliers — Not Confirmed Scarcity Events)
+Across all 15 items, `3,313` observations fall above the item-level IQR upper fence (`Q3 + 1.5 * IQR`). These are **statistically unusually high values, not confirmed scarcity events**—they may reflect genuine market spikes or unverified reporting errors until checked against CBSL records:
+- **Lime:** highest observed value is `2,500.0` LKR/kg (Pettah Retail) and `2,300.0` LKR/kg (Pettah Wholesale) on `2025-10-13` (with `2,200.0` appearing on multiple October 2025 dates).
+- **Carrot:** highest observed value is `2,100.0` LKR/kg (Pettah Retail) and `2,000.0` LKR/kg (Pettah Wholesale) on `2024-01-17`–`2024-01-18`.
 
 ## 4. Price Charts for 4 Key Vegetables
 
