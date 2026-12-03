@@ -211,6 +211,32 @@ If our database is the filing cabinet, the FastAPI server is the friendly recept
 2. **Q: What is `http://127.0.0.1:8000/docs`?**
    **A:** FastAPI automatically builds an interactive Swagger UI webpage from our Pydantic schemas so we (and examiners) can view every endpoint and test sending JSON payloads right in the browser.
 
+---
+
+## Step 9 (Component A): Python ESP32 Sensor Simulator (`SIMULATED`)
+
+### What we did
+- Created `simulator/__init__.py` and `simulator/sensor_sim.py` to act as pretend ESP32 + load cell shelf nodes sending 5-minute readings with accelerated time.
+- Built 5 test scenarios, all tagged `is_simulated = 1` and `[SIMULATED]`:
+  1. `normal_sales` (`ESP32-SIM-01`) — steady weight drop
+  2. `restock` (`ESP32-SIM-02`) — steady drop plus a `+4000 g` restock jump
+  3. `slow_sales` (`ESP32-SIM-04`) — slow depletion (`3 g` per 5 min) for spoilage-risk testing
+  4. `missing_readings` (`ESP32-SIM-03`) — skipped 5-minute intervals
+  5. `bad_values` (`ESP32-SIM-01`) — missing field, negative weight, future timestamp, and duplicate timestamp (all rejected by the API)
+- Created `tests/test_simulator.py` and ran all 8 tests (`Ran 8 tests in 2.654s — OK`).
+- Verified live against `uvicorn`: sent `97` events (`93` accepted, `4` rejected, `unexpected=0`), and confirmed `97` total readings in `data/food_waste.db` via `GET /readings`.
+
+### Why we did it
+We do not have physical ESP32 microcontrollers or load-cell scales yet, and waiting 2 real hours for 5-minute readings would be way too slow. Our simulator lets us test normal shopping, restocking, spoilage-risk slowdowns, Wi-Fi dropouts, and bad sensor data in under 1 second without fake claims.
+
+### Questions someone might ask me (with simple answers)
+1. **Q: How does "accelerated time" work without failing the API's future-timestamp check?**
+   **A:** The simulator generates valid 5-minute timestamps ending just before "now" (in the recent past) and sends them with a tiny `0.02 s` pause between HTTP calls. Only the deliberate `bad_values_future` test sends a future timestamp to prove the API blocks it.
+
+2. **Q: Why include a `bad_values` scenario in the simulator?**
+   **A:** Real hardware sensors occasionally drop fields, send `-50 g` from calibration glitches, or resend old timestamps when Wi-Fi reconnects. Testing bad values ensures our FastAPI validation catches them before they reach the database.
+
+
 
 
 
