@@ -456,6 +456,25 @@ Testing on real historical data tells us whether our scarcity score actually bea
 2. **Q: Why must we define the `1.50x` surge threshold *before* running the backtest and never include `SIMULATED` data?**
    **A:** Changing thresholds after seeing test scores is cheating ("p-hacking"), and `SIMULATED` retail sensors are pretend data—backtesting only on real historical prices proves how the forecast behaves in the real world.
 
+---
+
+### Step 21: Component A -> Component B Anonymised Signal (`SIMULATED`) & Merge to `main`
+
+**What we did:**
+- Created `backend/crop_advisory/demand_signal.py` to average retail shelf depletion rates by produce item across sensors, stripping all store, aisle, shelf, and sensor IDs and tagging every output with `label="SIMULATED"` and `is_simulated=1`.
+- Wired this optional `SIMULATED` retail demand boost (capped at `+10.0` points) into `score_scarcity_for_series`, `compute_scarcity_ranking`, `GET /advisory/demand-signal`, `GET /advisory/scarcity`, `GET /advisory/farmers/{farmer_id}/recommendations`, and the Component B UI in `frontend/src/components/CropAdvisoryView.jsx`.
+- Verified via `tests/test_integration_signal.py` that `backend/crop_advisory/backtest.py` never imports or uses any simulated demand signal.
+- Built the frontend, ran the full test suite on `component-b-crop-advisory`, merged `component-b-crop-advisory` into `main`, and re-ran all tests on `main`.
+
+**Why:**
+- Linking retail demand speed to farm planting advisories helps farmers spot rising demand early, while anonymising store/shelf IDs protects shop privacy and excluding `SIMULATED` sensor data from historical backtesting keeps scientific accuracy honest.
+
+**2 Beginner Q&As:**
+1. **Q: Why does Component B only receive product-level averages from Component A instead of individual store and shelf readings?**
+   **A:** Farmers only need to know overall market demand for a vegetable (like "Carrots are selling faster than normal"), not which specific supermarket aisle sold them—stripping store and shelf IDs protects store privacy cleanly.
+2. **Q: Why does the Component B dashboard show a `SIMULATED` badge on the retail demand table and keep it out of historical backtests?**
+   **A:** Because our retail sensors are still a software simulation rather than real store hardware, we must label the signal clearly and never let pretend sensor numbers alter real historical price backtests.
+
 
 
 

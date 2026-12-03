@@ -23,6 +23,7 @@ export function CropAdvisoryView({ apiBase }) {
   const [market, setMarket] = useState("Dambulla");
   const [advisory, setAdvisory] = useState(null);
   const [viableList, setViableList] = useState([]);
+  const [demandSignals, setDemandSignals] = useState([]);
   const [outcomes, setOutcomes] = useState([]);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -70,7 +71,7 @@ export function CropAdvisoryView({ apiBase }) {
     setLoading(true);
     setErrorMsg("");
     try {
-      const [recRes, viableRes, outRes] = await Promise.all([
+      const [recRes, viableRes, outRes, sigRes] = await Promise.all([
         fetch(
           `${apiBase}/advisory/farmers/${activeFarmer.id}/recommendations?month=${targetMonth}&market=${encodeURIComponent(market)}&limit=3`
         ),
@@ -78,18 +79,21 @@ export function CropAdvisoryView({ apiBase }) {
           `${apiBase}/advisory/viable-crops?district=${encodeURIComponent(activeFarmer.district)}&month=${targetMonth}&market=${encodeURIComponent(market)}`
         ),
         fetch(`${apiBase}/advisory/outcomes?farmer_id=${activeFarmer.id}`),
+        fetch(`${apiBase}/advisory/demand-signal`),
       ]);
-      if (!recRes.ok || !viableRes.ok || !outRes.ok) {
+      if (!recRes.ok || !viableRes.ok || !outRes.ok || !sigRes.ok) {
         throw new Error("Failed to load crop advisory data from backend.");
       }
-      const [recData, viableData, outData] = await Promise.all([
+      const [recData, viableData, outData, sigData] = await Promise.all([
         recRes.json(),
         viableRes.json(),
         outRes.json(),
+        sigRes.json(),
       ]);
       setAdvisory(recData);
       setViableList(viableData);
       setOutcomes(outData);
+      setDemandSignals(sigData);
       if (recData.recommendations?.length > 0) {
         setPlantedCrop((prev) => prev || recData.recommendations[0].crop_name);
       }
@@ -260,6 +264,52 @@ export function CropAdvisoryView({ apiBase }) {
                 )}
               </div>
             ))}
+          </div>
+        )}
+      </section>
+
+      <section className="card no-print">
+        <h2 className="card-title">
+          <span>Component A -&gt; B Retail Demand Signal (Anonymised, SIMULATED)</span>
+          <span className="badge badge-sim">SIMULATED · Excluded from Historical Backtest</span>
+        </h2>
+        <p className="subtitle" style={{ marginBottom: "10px" }}>
+          Store and shelf IDs are stripped before sharing. Product-level depletion boost only adjusts
+          live recommendations and is kept strictly out of{" "}
+          <code>docs/EVALUATION.md</code> backtests.
+        </p>
+        {demandSignals.length === 0 ? (
+          <p className="subtitle">No active retail depletion signal recorded yet.</p>
+        ) : (
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Produce Item</th>
+                  <th>Anonymised Sensors</th>
+                  <th>Avg Depletion (g/hr)</th>
+                  <th>Ratio vs Expected</th>
+                  <th>Live Boost</th>
+                  <th>Tag</th>
+                </tr>
+              </thead>
+              <tbody>
+                {demandSignals.map((s) => (
+                  <tr key={s.item}>
+                    <td>
+                      <strong>{s.item}</strong>
+                    </td>
+                    <td>{s.sensor_count}</td>
+                    <td>{s.avg_depletion_rate_g_per_hr}</td>
+                    <td>{s.demand_ratio}x</td>
+                    <td>+{s.demand_boost_pts} pts</td>
+                    <td>
+                      <span className="badge badge-sim">{s.label}</span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </section>

@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from datetime import date
+from typing import TYPE_CHECKING
 
 import numpy as np
 import pandas as pd
@@ -12,6 +13,9 @@ from backend.crop_advisory.baseline import (
     compute_past_only_baseline,
     load_processed_prices,
 )
+
+if TYPE_CHECKING:
+    from backend.crop_advisory.demand_signal import AnonymisedDemandSignal
 
 
 @dataclass(frozen=True)
@@ -67,6 +71,7 @@ def score_scarcity_for_series(
     *,
     lookback_weeks: int = 4,
     scarcity_threshold: float = 40.0,
+    retail_demand_signal: "AnonymisedDemandSignal | None" = None,
 ) -> ScarcityResult | None:
     """Compute a 0-100 explainable scarcity score for a single (Item, Market, Type) series."""
     valid = baseline_series_df[baseline_series_df["status"] == "ok"].sort_values("week_start")
@@ -101,7 +106,10 @@ def score_scarcity_for_series(
     pressure_pts = _clip_score(ratio - 1.0, max_input=0.80, max_points=40.0)
     trend_pts = _clip_score(excess_trend, max_input=0.40, max_points=35.0)
     forward_pts = _clip_score(forward_ratio - 1.0, max_input=0.40, max_points=25.0) if ratio >= 1.0 else 0.0
-    total_score = round(pressure_pts + trend_pts + forward_pts, 1)
+    demand_boost = 0.0
+    if retail_demand_signal is not None and retail_demand_signal.demand_boost_pts > 0:
+        demand_boost = float(retail_demand_signal.demand_boost_pts)
+    total_score = round(min(pressure_pts + trend_pts + forward_pts + demand_boost, 100.0), 1)
 
     excess_pct = round(excess_trend * 100.0, 1)
     sign = "+" if excess_pct >= 0 else ""
@@ -111,6 +119,12 @@ def score_scarcity_for_series(
         f"{sign}{excess_pct:.1f}% vs expected {len(recent)}-week seasonal trend; "
         f"4-8w ahead seasonal norm is Rs. {forward_base:.0f}/kg."
     )
+    if retail_demand_signal is not None and demand_boost > 0:
+        reason += (
+            f" [{retail_demand_signal.label} retail demand signal: +{demand_boost:.1f} pts "
+            f"from {retail_demand_signal.sensor_count} anonymised shelf sensors, "
+            f"ratio={retail_demand_signal.demand_ratio:.2f}x expected.]"
+        )
 
     return ScarcityResult(
         item=item,
@@ -135,6 +149,7 @@ def compute_scarcity_ranking(
     market: str | None = None,
     price_type: str = "Wholesale",
     scarcity_threshold: float = 40.0,
+    demand_signals: "dict[str, AnonymisedDemandSignal] | None" = None,
 ) -> list[ScarcityResult]:
     """Compute and rank scarcity scores across crops using ONLY data up to as_of_date."""
     subset = daily_df[daily_df["Type"] == price_type].copy()
@@ -146,9 +161,18 @@ def compute_scarcity_ranking(
     if baseline_df.empty:
         return []
 
+    lower_signals = {k.lower(): v for k, v in demand_signals.items()} if demand_signals else {}
     results: list[ScarcityResult] = []
-    for (_item, _mkt, _ptype), grp in baseline_df.groupby(["Item", "Market", "Type"], sort=True):
-        scored = score_scarcity_for_series(grp, scarcity_threshold=scarcity_threshold)
+    for (item_key, _mkt, _ptype), grp in baseline_df.groupby(["Item", "Market", "Type"], sort=True):
+        item_name = str(item_key)
+        signal = None
+        if demand_signals:
+            signal = demand_signals.get(item_name) or lower_signals.get(item_name.lower())
+        scored = score_scarcity_for_series(
+            grp,
+            scarcity_threshold=scarcity_threshold,
+            retail_demand_signal=signal,
+        )
         if scored is not None:
             results.append(scored)
 

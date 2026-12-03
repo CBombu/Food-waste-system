@@ -15,6 +15,7 @@ from backend.crop_advisory.baseline import (
     load_processed_prices,
 )
 from backend.crop_advisory.crop_calendar import apply_natural_cycle_filter
+from backend.crop_advisory.demand_signal import compute_anonymised_demand_signals
 from backend.crop_advisory.matching import rank_crops_for_farmer
 from backend.crop_advisory.scarcity import compute_scarcity_ranking
 from backend.database import get_db
@@ -24,6 +25,7 @@ from backend.schemas import (
     AggregatedProductSummary,
     AlertEvaluateRequest,
     AlertRead,
+    AnonymisedDemandSignalRead,
     FarmerAdvisoryResponse,
     FarmerProfileRead,
     FarmerRecommendationRead,
@@ -389,6 +391,13 @@ def get_seasonal_baseline(
     ]
 
 
+@app.get("/advisory/demand-signal", response_model=list[AnonymisedDemandSignalRead])
+def get_anonymised_demand_signal(db: Session = Depends(get_db)) -> list[AnonymisedDemandSignalRead]:
+    """Return anonymised, aggregated retail depletion signal from Component A (marked SIMULATED)."""
+    signals = compute_anonymised_demand_signals(db)
+    return [AnonymisedDemandSignalRead(**s.__dict__) for s in signals]
+
+
 @app.get("/advisory/scarcity", response_model=list[ScarcityForecastItem])
 def get_scarcity_ranking(
     market: str | None = Query(default=None),
@@ -396,15 +405,23 @@ def get_scarcity_ranking(
     as_of_date: str | None = Query(default=None),
     threshold: float = Query(default=40.0, ge=0, le=100),
     limit: int = Query(default=20, ge=1, le=100),
+    include_simulated_demand: bool = Query(default=True),
+    db: Session = Depends(get_db),
 ) -> list[ScarcityForecastItem]:
-    """Return crops ranked by 4-to-8-week scarcity score using only past data."""
+    """Return crops ranked by 4-to-8-week scarcity score using only past data (and optional SIMULATED retail signal)."""
     daily = load_processed_prices()
+    demand_map = (
+        {s.item: s for s in compute_anonymised_demand_signals(db)}
+        if include_simulated_demand
+        else None
+    )
     ranked = compute_scarcity_ranking(
         daily,
         as_of_date=as_of_date,
         market=market,
         price_type=price_type,
         scarcity_threshold=threshold,
+        demand_signals=demand_map,
     )
     return [ScarcityForecastItem(**r.__dict__) for r in ranked[:limit]]
 
@@ -468,6 +485,7 @@ def get_farmer_recommendations(
     price_type: str = Query(default="Wholesale", alias="type"),
     as_of_date: str | None = Query(default=None),
     limit: int = Query(default=3, ge=1, le=3),
+    include_simulated_demand: bool = Query(default=True),
     db: Session = Depends(get_db),
 ) -> FarmerAdvisoryResponse:
     """Return 2-3 ranked, non-mandatory crop suggestions for one SIMULATED farmer."""
@@ -479,11 +497,17 @@ def get_farmer_recommendations(
         )
 
     daily = load_processed_prices()
+    demand_map = (
+        {s.item: s for s in compute_anonymised_demand_signals(db)}
+        if include_simulated_demand
+        else None
+    )
     ranked_scarcity = compute_scarcity_ranking(
         daily,
         as_of_date=as_of_date,
         market=market,
         price_type=price_type,
+        demand_signals=demand_map,
     )
     filtered = apply_natural_cycle_filter(
         ranked_scarcity,

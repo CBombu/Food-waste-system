@@ -279,3 +279,16 @@ class PlantingOutcomeRead(PlantingOutcomeCreate):
     id: int
     model_config = ConfigDict(from_attributes=True)
 
+
+class AnonymisedDemandSignalRead(BaseModel):
+    """Product-level anonymised retail depletion signal sent from Component A to B."""
+
+    item: str
+    sensor_count: int
+    avg_depletion_rate_g_per_hr: float
+    expected_sales_rate_g_per_hr: float
+    demand_ratio: float
+    demand_boost_pts: float
+    label: str
+    is_simulated: int
+
