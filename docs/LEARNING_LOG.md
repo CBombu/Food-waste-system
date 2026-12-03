@@ -51,3 +51,24 @@ Git works like a video game save system. A commit is a save point, and pushing t
 2. **Q: Why make separate branches (`component-a-shelf-monitoring` and `component-b-crop-advisory`) instead of doing everything directly on `main`?**
    **A:** Branches let us work on Component A and Component B safely in parallel. If something breaks while building Component A, Component B and `main` stay untouched and working. Once a feature is tested and working, we merge it into `main`.
 
+---
+
+## Day 1 — Step 3: Create a Python Virtual Environment (`.venv`)
+
+### What we did
+- Created a private Python virtual environment folder named `.venv` using Python 3.11.9.
+- Checked that `.venv/` is listed in `.gitignore` so Git ignores all those temporary library files.
+- Installed `pandas` (for reading and working with tables/CSVs) and `pyreadr` (for reading R data files like `.rda`) inside `.venv`.
+- Saved the exact package versions into `requirements.txt` so anyone can recreate the same setup.
+
+### Why we did it
+A virtual environment is like a private toy box just for this project. Installing Python packages inside `.venv` keeps them separate from the rest of your Windows computer, so different projects never fight over different package versions. `requirements.txt` is like the ingredient list on the outside of the box so you or a teammate can rebuild the exact same environment anytime.
+
+### Questions someone might ask me (with simple answers)
+1. **Q: Why do we use `.venv` instead of installing `pandas` globally on Windows?**
+   **A:** Different projects sometimes need different versions of the same package. A `.venv` keeps each project's packages neatly isolated so updating one project never breaks another.
+
+2. **Q: If `.venv` is ignored in `.gitignore`, how does someone else get the packages when they clone our GitHub repo?**
+   **A:** They use `requirements.txt`! After cloning the repo and making their own `.venv`, they run `pip install -r requirements.txt` to install the exact same package versions.
+
+
