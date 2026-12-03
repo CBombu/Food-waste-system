@@ -125,3 +125,56 @@ class Alert(Base):
 
     sensor: Mapped["Sensor"] = relationship()
     product: Mapped["Product"] = relationship()
+
+
+class FarmerProfile(Base):
+    """Registered farmer profile (SIMULATED in software prototype)."""
+
+    __tablename__ = "farmer_profiles"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    district: Mapped[str] = mapped_column(String(80), nullable=False)
+    land_extent_acres: Mapped[float] = mapped_column(Float, nullable=False)
+    irrigation_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    past_crops: Mapped[str] = mapped_column(String(250), nullable=False)
+    is_simulated: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+
+    advisories: Mapped[list["CropAdvisory"]] = relationship(back_populates="farmer", cascade="all, delete-orphan")
+    outcomes: Mapped[list["PlantingOutcome"]] = relationship(back_populates="farmer", cascade="all, delete-orphan")
+
+
+class CropAdvisory(Base):
+    """Persisted ranked crop advisory generated for a farmer."""
+
+    __tablename__ = "crop_advisories"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    farmer_id: Mapped[int] = mapped_column(ForeignKey("farmer_profiles.id", ondelete="CASCADE"), nullable=False)
+    generated_at: Mapped[str] = mapped_column(String(40), nullable=False, default=utc_now_iso)
+    rank: Mapped[int] = mapped_column(Integer, nullable=False)
+    crop_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    scarcity_score: Mapped[float] = mapped_column(Float, nullable=False)
+    match_score: Mapped[float] = mapped_column(Float, nullable=False)
+    reason: Mapped[str] = mapped_column(String(600), nullable=False)
+    mock_sms_text: Mapped[str] = mapped_column(String(320), nullable=False)
+    is_simulated: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+
+    farmer: Mapped["FarmerProfile"] = relationship(back_populates="advisories")
+
+
+class PlantingOutcome(Base):
+    """Feedback record of what a farmer actually planted and harvested."""
+
+    __tablename__ = "planting_outcomes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    advisory_id: Mapped[int | None] = mapped_column(ForeignKey("crop_advisories.id", ondelete="SET NULL"), nullable=True)
+    farmer_id: Mapped[int] = mapped_column(ForeignKey("farmer_profiles.id", ondelete="CASCADE"), nullable=False)
+    planted_crop: Mapped[str] = mapped_column(String(120), nullable=False)
+    planted_date: Mapped[str] = mapped_column(String(40), nullable=False)
+    actual_yield_kg: Mapped[float | None] = mapped_column(Float, nullable=True)
+    notes: Mapped[str | None] = mapped_column(String(400), nullable=True)
+    is_simulated: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+
+    farmer: Mapped["FarmerProfile"] = relationship(back_populates="outcomes")

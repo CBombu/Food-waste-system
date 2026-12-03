@@ -5,13 +5,63 @@ from datetime import datetime, timedelta, timezone
 from sqlalchemy.orm import Session
 
 from backend.database import Base, DEFAULT_DB_PATH, SessionLocal, engine
-from backend.models import Aisle, Product, Reading, Sensor, Shelf, Store
+from backend.models import Aisle, FarmerProfile, Product, Reading, Sensor, Shelf, Store
 
 
 def init_db() -> None:
     """Create all database tables if they do not exist yet."""
     DEFAULT_DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     Base.metadata.create_all(bind=engine)
+
+
+def seed_simulated_farmers(db: Session) -> int:
+    """Insert initial SIMULATED farmer profiles idempotently."""
+    if db.query(FarmerProfile).count() == 0:
+        farmers = [
+            FarmerProfile(
+                name="Kamal Perera [SIMULATED]",
+                district="Badulla",
+                land_extent_acres=1.5,
+                irrigation_type="irrigated",
+                past_crops="Carrot, Cabbage",
+                is_simulated=1,
+            ),
+            FarmerProfile(
+                name="Nimali Bandara [SIMULATED]",
+                district="Nuwara Eliya",
+                land_extent_acres=0.75,
+                irrigation_type="irrigated",
+                past_crops="Potato (Local), Carrot",
+                is_simulated=1,
+            ),
+            FarmerProfile(
+                name="Ruwan Jayasinghe [SIMULATED]",
+                district="Matale",
+                land_extent_acres=2.0,
+                irrigation_type="mixed",
+                past_crops="Big Onion (Local), Pumpkin",
+                is_simulated=1,
+            ),
+            FarmerProfile(
+                name="Sitha Kumari [SIMULATED]",
+                district="Anuradhapura",
+                land_extent_acres=2.5,
+                irrigation_type="rainfed",
+                past_crops="Green Chilli, Red Onion (Local)",
+                is_simulated=1,
+            ),
+            FarmerProfile(
+                name="Thilak Silva [SIMULATED]",
+                district="Hambantota",
+                land_extent_acres=1.2,
+                irrigation_type="irrigated",
+                past_crops="Pumpkin, Snake gourd",
+                is_simulated=1,
+            ),
+        ]
+        db.add_all(farmers)
+        db.commit()
+    return db.query(FarmerProfile).count()
 
 
 def seed_simulated_data(db: Session, include_readings: bool = True) -> dict[str, int]:
@@ -88,6 +138,8 @@ def seed_simulated_data(db: Session, include_readings: bool = True) -> dict[str,
             ]
             db.add_all(initial_readings)
         db.commit()
+
+    seed_simulated_farmers(db)
 
     return {
         "stores": db.query(Store).count(),

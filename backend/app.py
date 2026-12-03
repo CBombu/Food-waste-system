@@ -15,14 +15,18 @@ from backend.crop_advisory.baseline import (
     load_processed_prices,
 )
 from backend.crop_advisory.crop_calendar import apply_natural_cycle_filter
+from backend.crop_advisory.matching import rank_crops_for_farmer
 from backend.crop_advisory.scarcity import compute_scarcity_ranking
 from backend.database import get_db
 from backend.depletion import compute_depletion_metrics
-from backend.models import Alert, Product, Reading, Sensor
+from backend.models import Alert, FarmerProfile, Product, Reading, Sensor
 from backend.schemas import (
     AggregatedProductSummary,
     AlertEvaluateRequest,
     AlertRead,
+    FarmerAdvisoryResponse,
+    FarmerProfileRead,
+    FarmerRecommendationRead,
     FilteredCropItem,
     ProductCreate,
     ProductRead,
@@ -440,3 +444,77 @@ def get_viable_crops(
         )
         for c in filtered
     ]
+
+
+@app.get("/advisory/farmers", response_model=list[FarmerProfileRead])
+def list_farmers(
+    district: str | None = Query(default=None),
+    db: Session = Depends(get_db),
+) -> list[FarmerProfile]:
+    """Return registered SIMULATED farmer profiles, optionally filtered by district."""
+    query = db.query(FarmerProfile)
+    if district is not None and district != "ALL":
+        query = query.filter(FarmerProfile.district == district)
+    return query.order_by(FarmerProfile.id).all()
+
+
+@app.get("/advisory/farmers/{farmer_id}/recommendations", response_model=FarmerAdvisoryResponse)
+def get_farmer_recommendations(
+    farmer_id: int,
+    target_month: int = Query(default=3, ge=1, le=12, alias="month"),
+    market: str | None = Query(default="Dambulla"),
+    price_type: str = Query(default="Wholesale", alias="type"),
+    as_of_date: str | None = Query(default=None),
+    limit: int = Query(default=3, ge=1, le=3),
+    db: Session = Depends(get_db),
+) -> FarmerAdvisoryResponse:
+    """Return 2-3 ranked, non-mandatory crop suggestions for one SIMULATED farmer."""
+    farmer = db.query(FarmerProfile).filter(FarmerProfile.id == farmer_id).first()
+    if farmer is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Farmer '{farmer_id}' not found",
+        )
+
+    daily = load_processed_prices()
+    ranked_scarcity = compute_scarcity_ranking(
+        daily,
+        as_of_date=as_of_date,
+        market=market,
+        price_type=price_type,
+    )
+    filtered = apply_natural_cycle_filter(
+        ranked_scarcity,
+        district=farmer.district,
+        target_month=target_month,
+    )
+    recs = rank_crops_for_farmer(
+        farmer_name=farmer.name,
+        district=farmer.district,
+        land_extent_acres=farmer.land_extent_acres,
+        irrigation_type=farmer.irrigation_type,
+        past_crops=farmer.past_crops,
+        filtered_candidates=filtered,
+        max_suggestions=limit,
+        is_simulated=farmer.is_simulated,
+    )
+    return FarmerAdvisoryResponse(
+        farmer=FarmerProfileRead.model_validate(farmer),
+        target_month=target_month,
+        recommendations=[
+            FarmerRecommendationRead(
+                rank=r.rank,
+                crop_name=r.crop_name,
+                market=r.market,
+                scarcity_score=r.scarcity_score,
+                match_score=r.match_score,
+                growing_duration_days=r.growing_duration_days,
+                non_mandatory=r.non_mandatory,
+                reason=r.reason,
+                mock_sms_text=r.mock_sms_text,
+                source_urls=list(r.source_urls),
+                is_simulated=r.is_simulated,
+            )
+            for r in recs
+        ],
+    )

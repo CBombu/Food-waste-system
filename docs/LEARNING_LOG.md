@@ -393,6 +393,28 @@ Even if carrots or pumpkins have a high scarcity score, telling a farmer in Anur
 2. **Q: Why must the Natural-Cycle Filter run *after* the Scarcity Score?**
    **A:** First we learn what the market is running short of (the scarcity ranking), and then we narrow that list to what can safely grow in the farmer's district and season. That keeps market demand and agronomy separate and explainable.
 
+---
+
+## Step 18 (Component B): `SIMULATED` Farmer Profiles & Ranked Crop Suggestions
+
+### What we did
+- Added `FarmerProfile`, `CropAdvisory`, and `PlantingOutcome` tables to `backend/models.py` and seeded 5 diverse `SIMULATED` farmer profiles (`Badulla`, `Nuwara Eliya`, `Matale`, `Anuradhapura`, `Hambantota`) in `backend/seed_db.py`.
+- Created `backend/crop_advisory/matching.py` (`rank_crops_for_farmer`) to rank the top `2–3` `VIABLE` crops per farmer using market scarcity, irrigation suitability, crop-rotation diversity away from past crops, and land extent fit.
+- Marked every suggestion `non_mandatory = True` with plain-English reasons and a HARTI 6666-style `[SIMULATED]` mock SMS string.
+- Added `GET /advisory/farmers` and `GET /advisory/farmers/{farmer_id}/recommendations` to `backend/app.py` and schemas to `backend/schemas.py`.
+- Created `tests/test_matching.py` and ran `pytest -v`.
+
+### Why we did it
+Even among crops that can grow in a district, a rainfed 2.5-acre farm in Anuradhapura has very different needs from an irrigated 0.75-acre plot in Nuwara Eliya, and repeating the exact same crop every season increases soil diseases. Matching gives each farmer 2–3 tailored, optional choices while leaving the final planting decision completely with the farmer.
+
+### Questions someone might ask me (with simple answers)
+1. **Q: Why give a crop-rotation bonus when ranking suggestions?**
+   **A:** Replanting the exact same crop family (like potatoes or tomatoes) season after season builds up soil pests and bacterial wilt, which DOA explicitly warns against. Rotating crops protects yields while still meeting market demand.
+
+2. **Q: Why are the farmer profiles labelled `SIMULATED` and suggestions marked `non_mandatory = True`?**
+   **A:** We have not enrolled real pilot farmers yet, so every farmer record in the prototype is `SIMULATED` for honesty. And per our proposal, advisories are data-informed options—the farmer always keeps full authority over what to plant.
+
+
 
 
 

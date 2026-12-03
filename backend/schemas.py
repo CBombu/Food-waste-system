@@ -215,3 +215,40 @@ class FilteredCropItem(BaseModel):
     seasons: list[str]
     source_urls: list[str]
 
+
+class FarmerProfileRead(BaseModel):
+    """Registered farmer profile (SIMULATED)."""
+
+    id: int
+    name: str
+    district: str
+    land_extent_acres: float
+    irrigation_type: str
+    past_crops: str
+    is_simulated: int
+    model_config = ConfigDict(from_attributes=True)
+
+
+class FarmerRecommendationRead(BaseModel):
+    """Ranked non-mandatory crop suggestion for one farmer."""
+
+    rank: int
+    crop_name: str
+    market: str
+    scarcity_score: float
+    match_score: float
+    growing_duration_days: str
+    non_mandatory: bool
+    reason: str
+    mock_sms_text: str
+    source_urls: list[str]
+    is_simulated: int
+
+
+class FarmerAdvisoryResponse(BaseModel):
+    """Advisory response combining farmer profile with 2-3 ranked suggestions."""
+
+    farmer: FarmerProfileRead
+    target_month: int
+    recommendations: list[FarmerRecommendationRead]
+
