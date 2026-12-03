@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertIcon } from "./components/AlertIcon.jsx";
 import { CropAdvisoryView } from "./components/CropAdvisoryView.jsx";
 import { DepletionChart } from "./components/DepletionChart.jsx";
+import { OwnerLoginView } from "./components/OwnerLoginView.jsx";
 
 const API_BASE = import.meta.env.VITE_API_BASE || "http://127.0.0.1:8000";
 
@@ -22,6 +23,9 @@ function parseMockSms(payloadText) {
 }
 
 export default function App() {
+  const [authToken, setAuthToken] = useState(() => sessionStorage.getItem("owner_token") || "");
+  const [owner, setOwner] = useState(null);
+  const [authChecking, setAuthChecking] = useState(() => Boolean(sessionStorage.getItem("owner_token")));
   const [activeTab, setActiveTab] = useState("shelf");
   const [stockList, setStockList] = useState([]);
   const [alerts, setAlerts] = useState([]);
@@ -35,7 +39,52 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
+  const handleSignOut = useCallback(() => {
+    sessionStorage.removeItem("owner_token");
+    setAuthToken("");
+    setOwner(null);
+  }, []);
+
+  const handleLoginSuccess = useCallback((token, ownerProfile) => {
+    sessionStorage.setItem("owner_token", token);
+    setAuthToken(token);
+    setOwner(ownerProfile);
+    setAuthChecking(false);
+  }, []);
+
+  useEffect(() => {
+    if (!authToken) {
+      setAuthChecking(false);
+      setOwner(null);
+      return;
+    }
+    let active = true;
+    setAuthChecking(true);
+    fetch(`${API_BASE}/auth/me`, {
+      headers: { Authorization: `Bearer ${authToken}` },
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((profile) => {
+        if (!active) return;
+        if (profile) {
+          setOwner(profile);
+        } else {
+          handleSignOut();
+        }
+      })
+      .catch(() => {
+        if (active) handleSignOut();
+      })
+      .finally(() => {
+        if (active) setAuthChecking(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [authToken, handleSignOut]);
+
   const fetchDashboard = useCallback(async () => {
+    if (!owner) return;
     setLoading(true);
     setErrorMsg("");
     try {
@@ -65,11 +114,13 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    fetchDashboard();
-  }, [fetchDashboard]);
+    if (owner) {
+      fetchDashboard();
+    }
+  }, [owner, fetchDashboard]);
 
   useEffect(() => {
-    if (!selectedSensorId) return;
+    if (!owner || !selectedSensorId) return;
     let active = true;
     fetch(`${API_BASE}/readings?sensor_id=${encodeURIComponent(selectedSensorId)}&limit=100`)
       .then((res) => (res.ok ? res.json() : []))
@@ -139,6 +190,22 @@ export default function App() {
       </div>
 
       <div className="container">
+        {authChecking ? (
+          <section className="card">Checking owner session...</section>
+        ) : !owner ? (
+          <>
+            <header className="header no-print">
+              <div>
+                <h1>Smart Food Wastage Management Platform</h1>
+                <p className="subtitle">
+                  Component A (Shelf Monitoring) &amp; Component B (Predictive Crop Advisory)
+                </p>
+              </div>
+            </header>
+            <OwnerLoginView apiBase={API_BASE} onLoginSuccess={handleLoginSuccess} />
+          </>
+        ) : (
+          <>
         <header className="header no-print">
           <div>
             <h1>Smart Food Wastage Management Platform</h1>
@@ -147,6 +214,12 @@ export default function App() {
             </p>
           </div>
           <div className="header-actions">
+            <span className="badge badge-ok" title={owner.full_name}>
+              Owner: {owner.username}
+            </span>
+            <button type="button" className="btn-secondary" onClick={handleSignOut}>
+              Sign Out
+            </button>
             <div className="tab-bar" role="tablist">
               <button
                 type="button"
@@ -423,7 +496,9 @@ export default function App() {
             <p className="subtitle">Waiting for report data from backend...</p>
           )}
         </section>
-          </>
+            </>
+          )}
+        </>
         )}
       </div>
     </div>

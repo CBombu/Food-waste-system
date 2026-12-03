@@ -4,14 +4,32 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy.orm import Session
 
+from backend.auth import hash_password
 from backend.database import Base, DEFAULT_DB_PATH, SessionLocal, engine
-from backend.models import Aisle, FarmerProfile, Product, Reading, Sensor, Shelf, Store
+from backend.models import Aisle, FarmerProfile, OwnerAccount, Product, Reading, Sensor, Shelf, Store
 
 
 def init_db() -> None:
     """Create all database tables if they do not exist yet."""
     DEFAULT_DB_PATH.parent.mkdir(parents=True, exist_ok=True)
     Base.metadata.create_all(bind=engine)
+
+
+def seed_default_owner(db: Session) -> int:
+    """Insert the default SIMULATED prototype owner account (hashed password) idempotently."""
+    existing = db.query(OwnerAccount).filter(OwnerAccount.username == "owner").first()
+    if existing is None:
+        db.add(
+            OwnerAccount(
+                username="owner",
+                full_name="Colombo Pilot Mart Owner [SIMULATED]",
+                password_hash=hash_password("owner123"),
+                role="owner",
+                is_simulated=1,
+            )
+        )
+        db.commit()
+    return db.query(OwnerAccount).count()
 
 
 def seed_simulated_farmers(db: Session) -> int:
@@ -140,6 +158,7 @@ def seed_simulated_data(db: Session, include_readings: bool = True) -> dict[str,
         db.commit()
 
     seed_simulated_farmers(db)
+    seed_default_owner(db)
 
     return {
         "stores": db.query(Store).count(),

@@ -292,3 +292,37 @@ class AnonymisedDemandSignalRead(BaseModel):
     label: str
     is_simulated: int
 
+
+class OwnerLoginRequest(BaseModel):
+    """Credentials submitted by a store owner to obtain a session token."""
+
+    username: str = Field(..., min_length=2, max_length=60)
+    password: str = Field(..., min_length=4, max_length=120)
+
+
+class OwnerAccountCreate(BaseModel):
+    """Payload to register an additional store owner account (hashed on save)."""
+
+    username: str = Field(..., min_length=2, max_length=60)
+    full_name: str = Field(..., min_length=2, max_length=120)
+    password: str = Field(..., min_length=6, max_length=120)
+
+
+class OwnerProfileRead(BaseModel):
+    """Public owner profile returned after authentication (never includes password hash)."""
+
+    id: int
+    username: str
+    full_name: str
+    role: str
+    is_simulated: int
+    model_config = ConfigDict(from_attributes=True)
+
+
+class OwnerLoginResponse(BaseModel):
+    """Signed bearer token and authenticated owner details."""
+
+    access_token: str
+    token_type: str = "bearer"
+    owner: OwnerProfileRead
+

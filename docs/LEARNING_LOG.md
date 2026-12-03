@@ -475,6 +475,25 @@ Testing on real historical data tells us whether our scarcity score actually bea
 2. **Q: Why does the Component B dashboard show a `SIMULATED` badge on the retail demand table and keep it out of historical backtests?**
    **A:** Because our retail sensors are still a software simulation rather than real store hardware, we must label the signal clearly and never let pretend sensor numbers alter real historical price backtests.
 
+---
+
+### Step 22: Simple Owner Login (Hashed Passwords) & Windows `README.md`
+
+**What we did:**
+- Added `OwnerAccount` in `backend/models.py` and salted `scrypt` password hashing (`hashlib.scrypt` + random 16-byte salt + `hmac.compare_digest` + HMAC-signed bearer tokens) in `backend/auth.py`.
+- Added `/auth/login`, `/auth/register`, `/auth/me`, and protected `/owner/summary` in `backend/app.py`, plus seeded the prototype `owner` account cleanly in `backend/seed_db.py`.
+- Added `frontend/src/components/OwnerLoginView.jsx` and wired session sign-in / sign-out in `frontend/src/App.jsx`.
+- Wrote `tests/test_auth.py` verifying hashes never contain plain text, invalid logins return `401`, and valid tokens unlock owner routes, plus created `README.md` with exact Windows PowerShell setup and run commands.
+
+**Why:**
+- Store dashboards should not expose inventory operations without an owner sign-in, and hashing passwords with a unique random salt protects accounts even if the SQLite database file is inspected. A clear `README.md` lets anyone reproduce the prototype cleanly on Windows.
+
+**2 Beginner Q&As:**
+1. **Q: Why do we store a salted `scrypt` hash in the database instead of saving the password directly?**
+   **A:** If someone copies `food_waste.db`, they only see a scrambled one-way fingerprint (`scrypt$salt$hash`), not the real password—and adding a unique random salt means even two owners with the same password look completely different in the database.
+2. **Q: Why does `verify_password` use `hmac.compare_digest` instead of `==`?**
+   **A:** A normal `==` comparison stops early at the first mismatched letter, which can leak timing clues; `compare_digest` checks the whole string in constant time so attackers cannot guess hashes letter by letter.
+
 
 
 

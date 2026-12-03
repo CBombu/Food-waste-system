@@ -9,6 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from backend.alerts import AlertConfig, evaluate_alerts_for_sensor
+from backend.auth import create_access_token, hash_password, require_owner, verify_password
 from backend.crop_advisory.baseline import (
     build_weekly_series,
     compute_past_only_baseline,
@@ -20,7 +21,7 @@ from backend.crop_advisory.matching import rank_crops_for_farmer
 from backend.crop_advisory.scarcity import compute_scarcity_ranking
 from backend.database import get_db
 from backend.depletion import compute_depletion_metrics
-from backend.models import Alert, FarmerProfile, PlantingOutcome, Product, Reading, Sensor
+from backend.models import Alert, FarmerProfile, OwnerAccount, PlantingOutcome, Product, Reading, Sensor
 from backend.schemas import (
     AggregatedProductSummary,
     AlertEvaluateRequest,
@@ -30,6 +31,10 @@ from backend.schemas import (
     FarmerProfileRead,
     FarmerRecommendationRead,
     FilteredCropItem,
+    OwnerAccountCreate,
+    OwnerLoginRequest,
+    OwnerLoginResponse,
+    OwnerProfileRead,
     PlantingOutcomeCreate,
     PlantingOutcomeRead,
     ProductCreate,
@@ -42,7 +47,7 @@ from backend.schemas import (
     WeeklyBaselinePoint,
     WeeklyWastageReport,
 )
-from backend.seed_db import init_db
+from backend.seed_db import init_db, seed_default_owner
 
 
 @asynccontextmanager
@@ -71,6 +76,79 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.post("/auth/login", response_model=OwnerLoginResponse)
+def login_owner(
+    payload: OwnerLoginRequest,
+    db: Session = Depends(get_db),
+) -> OwnerLoginResponse:
+    """Authenticate a store owner against their salted scrypt password hash."""
+    # Ensure default SIMULATED prototype owner exists on first launch.
+    if db.query(OwnerAccount).count() == 0:
+        seed_default_owner(db)
+
+    username = payload.username.strip()
+    owner = db.query(OwnerAccount).filter(OwnerAccount.username == username).first()
+    if owner is None or not verify_password(payload.password, owner.password_hash):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid username or password",
+        )
+    token = create_access_token(username=owner.username, role=owner.role)
+    return OwnerLoginResponse(
+        access_token=token,
+        owner=OwnerProfileRead.model_validate(owner),
+    )
+
+
+@app.post("/auth/register", response_model=OwnerProfileRead, status_code=status.HTTP_201_CREATED)
+def register_owner(
+    payload: OwnerAccountCreate,
+    _current_owner: OwnerAccount = Depends(require_owner),
+    db: Session = Depends(get_db),
+) -> OwnerAccount:
+    """Allow a signed-in owner to create another hashed-password owner account."""
+    username = payload.username.strip()
+    if db.query(OwnerAccount).filter(OwnerAccount.username == username).first() is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Username '{username}' already exists",
+        )
+    new_owner = OwnerAccount(
+        username=username,
+        full_name=payload.full_name.strip(),
+        password_hash=hash_password(payload.password),
+        role="owner",
+        is_simulated=1,
+    )
+    db.add(new_owner)
+    db.commit()
+    db.refresh(new_owner)
+    return new_owner
+
+
+@app.get("/auth/me", response_model=OwnerProfileRead)
+def get_current_owner(
+    current_owner: OwnerAccount = Depends(require_owner),
+) -> OwnerAccount:
+    """Return the authenticated store owner's profile."""
+    return current_owner
+
+
+@app.get("/owner/summary")
+def get_owner_summary(
+    current_owner: OwnerAccount = Depends(require_owner),
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    """Protected owner-only operational summary."""
+    return {
+        "owner": current_owner.username,
+        "sensors_count": db.query(Sensor).count(),
+        "alerts_count": db.query(Alert).count(),
+        "farmers_count": db.query(FarmerProfile).count(),
+        "outcomes_count": db.query(PlantingOutcome).count(),
+    }
 
 
 @app.get("/health")

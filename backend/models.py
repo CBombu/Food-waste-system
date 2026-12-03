@@ -178,3 +178,17 @@ class PlantingOutcome(Base):
     is_simulated: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
 
     farmer: Mapped["FarmerProfile"] = relationship(back_populates="outcomes")
+
+
+class OwnerAccount(Base):
+    """Store owner login account storing salted scrypt password hashes (never plaintext)."""
+
+    __tablename__ = "owner_accounts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    username: Mapped[str] = mapped_column(String(60), unique=True, nullable=False)
+    full_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    password_hash: Mapped[str] = mapped_column(String(200), nullable=False)
+    role: Mapped[str] = mapped_column(String(30), nullable=False, default="owner")
+    is_simulated: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    created_at: Mapped[str] = mapped_column(String(40), nullable=False, default=utc_now_iso)
