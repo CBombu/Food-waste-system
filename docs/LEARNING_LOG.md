@@ -529,6 +529,25 @@ Testing on real historical data tells us whether our scarcity score actually bea
 2. **Q: Why do references in `paper/paper.md` say `UNVERIFIED`?**
    **A:** Because AI assistants must never invent or blindly trust secondary citations—marking them `UNVERIFIED` reminds you to open and confirm each original journal article or official report yourself before submission.
 
+---
+
+### Step 25: Final Clean-Copy Check & Viva Prep (`docs/VIVA_PREP.md`)
+
+**What we did:**
+- Tested `README.md` from a fresh `git clone` in a temporary folder (`pip install -r requirements.txt`, `backend.seed_db`, `npm install`, `npm run build`, and `43` passing `pytest` tests inside the clean clone).
+- Caught and fixed a real ordering bug in `README.md` during the clean-clone test: `simulator.sensor_sim` posts HTTP readings to `http://127.0.0.1:8000`, so starting `uvicorn` MUST come before running `simulator.sensor_sim`.
+- Re-ran `.\.venv\Scripts\pytest.exe -v` (`43 passed, 1 warning in 60.29s`) and `npm run build` (`31 modules`, `1.84s`) on `main`.
+- Created `docs/VIVA_PREP.md` listing everything still unfinished/`[Future Work]` honestly alongside 25 likely viva questions and beginner-friendly answers tied directly to the codebase.
+
+**Why:**
+- Testing from a fresh clean copy proves no hidden local files are needed to run the project, and a pre-defense Q&A guide helps you explain every file, formula, bug fix, and honest limitation with confidence.
+
+**2 Beginner Q&As:**
+1. **Q: Why test `README.md` from a brand-new `git clone` when tests already passed in the main workspace?**
+   **A:** Your working folder might contain extra untracked databases, caches, or forgotten packages. Cloning fresh and following `README.md` step by step immediately exposed our swapped `uvicorn` / `simulator` instruction order!
+2. **Q: Why does a viva prep file include weak backtest numbers and unfinished hardware instead of hiding them?**
+   **A:** Examiners respect engineering honesty: knowing *why* multi-year inflation helped a simple naive baseline outperform a prototype score—and clearly labelling hardware as `NOT YET BUILT`—shows deeper mastery than overclaiming.
+
 
 
 

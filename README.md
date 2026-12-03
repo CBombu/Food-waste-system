@@ -55,15 +55,7 @@ pip install -r requirements.txt
 
 This creates `data\food_waste.db` with the seeded prototype store, shelves, sensors, 5 `SIMULATED` farmer profiles, and the default owner account (`owner` / `owner123`).
 
-### 3. (Optional) Generate Simulated 5-Minute Shelf Sensor Streams
-
-Run the standalone sensor simulator to populate realistic depletion, restock, and spoilage patterns into the database:
-
-```powershell
-.\.venv\Scripts\python.exe -m simulator.sensor_sim
-```
-
-### 4. Start the Backend API Server (Terminal 1)
+### 3. Start the Backend API Server (Terminal 1)
 
 ```powershell
 .\.venv\Scripts\uvicorn.exe backend.app:app --reload
@@ -71,6 +63,14 @@ Run the standalone sensor simulator to populate realistic depletion, restock, an
 
 - FastAPI server: `http://127.0.0.1:8000`
 - Interactive API docs (Swagger): `http://127.0.0.1:8000/docs`
+
+### 4. (Optional) Generate Simulated 5-Minute Shelf Sensor Streams (Terminal 2)
+
+While the backend server is running in Terminal 1, run the sensor simulator to stream realistic depletion, restock, and spoilage patterns into `POST /readings`:
+
+```powershell
+.\.venv\Scripts\python.exe -m simulator.sensor_sim
+```
 
 ### 5. Install & Start the React Frontend Dashboard (Terminal 2)
 
